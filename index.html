@@ -578,7 +578,24 @@ header svg.ic{
     <label for="familyname" style="display:block;margin-bottom:6px;font-weight:700">יצירת משפחה חדשה</label>
     <input id="familyname" type="text" maxlength="100" required placeholder="לדוגמה: משפחת ברנדר" style="width:100%;box-sizing:border-box">
     <button class="pbtn" id="familycreate" type="submit" style="margin-top:10px;width:100%">יצירת משפחה</button>
+ </form>
+
+<div id="familyinvitebox" style="margin-top:18px;border-top:1px solid var(--line,#ddd);padding-top:14px">
+  <h3 style="margin:0 0 8px;font-size:17px;font-weight:800;color:var(--g)">הזמנת בני משפחה</h3>
+  <p class="rn">הזמן בן או בת משפחה להצטרף למרחב המשפחתי.</p>
+
+  <form id="familyinviteform" style="margin-top:10px">
+    <label for="familyinviteemail" style="display:block;font-weight:700;margin-bottom:6px">כתובת מייל</label>
+    <input id="familyinviteemail" type="email" required maxlength="254"
+      placeholder="name@example.com"
+      style="width:100%;box-sizing:border-box">
+    <button id="familyinvitecreate" class="pbtn" type="submit"
+      style="margin-top:10px;width:100%">יצירת הזמנה</button>
   </form>
+
+  <p id="familyinvitemsg" class="rn" role="status" aria-live="polite"></p>
+  <div id="familyinvitelist"></div>
+</div>
 </div>
 </section>
 <section class="card ab">
