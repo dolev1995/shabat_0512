@@ -948,8 +948,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
     var text = '', color = 'var(--mut)';
     if (session) {
       st.textContent = 'מחובר' + (session.user && session.user.email ? ': ' + session.user.email : '');
-      if (note) note.textContent = 'הנתונים עדיין נשמרים במכשיר הזה בלבד.';
-    } else {
+if (note) note.textContent = 'החשבון מחובר. מצב סנכרון הנתונים מוצג בהודעות שמתחת.';    } else {
       st.textContent = 'מצב אורח';
       if (note) note.textContent = 'הנתונים נשמרים במכשיר הזה בלבד.';
       if (failKind) {
