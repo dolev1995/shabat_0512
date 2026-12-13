@@ -108,6 +108,15 @@
     if (!data || !Array.isArray(data.personal_tasks) || !Array.isArray(data.shopping_items)) {
       throw new Error('invalid-cloud-data');
     }
+    
+    // Update the app's in-memory data before rendering.
+    window.TASKS = data.personal_tasks.map(function (task) {
+      return Array.isArray(task) ? task.slice() : task;
+    });
+
+    window.SHOP = data.shopping_items.map(function (item) {
+      return Array.isArray(item) ? item.slice() : item;
+    });
 
     suppressStorageEvents = true;
     try {
