@@ -415,86 +415,222 @@ header svg.ic{
   font-weight:600;
 }
 
-/* ===== Home screen redesign - Pass 1 ===== */
+/* ===== Home redesign - Pass 2 ===== */
 
+/* רקע ומרווחים */
 #v-home {
-  padding-top: 2px;
+  padding-top: 8px;
+  padding-bottom: 24px;
+  background: linear-gradient(180deg, #f1f3ed 0%, #f7f3ea 45%, #f7f3ea 100%);
 }
 
-#homeRemindersBtn {
-  margin: 10px 0 14px !important;
-  padding: 11px 16px !important;
-  border: 1px solid #e8dfca !important;
-  border-radius: 15px !important;
-  background: #fffefa !important;
-  box-shadow: 0 3px 12px rgba(24,63,53,.06) !important;
-  font-size: 16px !important;
-  font-weight: 700 !important;
+/* כפתור תזכורות */
+#v-home #homeRemindersBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 62px;
+  margin: 8px 0 16px !important;
+  padding: 12px 18px !important;
+  border: 1px solid #e5d5ae !important;
+  border-radius: 16px !important;
+  background: #fffdf8 !important;
+  box-shadow: 0 3px 12px rgba(35, 55, 42, .07) !important;
+  font-size: 18px !important;
+  transition: transform .18s ease, box-shadow .18s ease;
 }
 
-#homeRemindersBtn span:first-child {
-  font-size: 21px !important;
+#v-home #homeRemindersBtn:active {
+  transform: scale(.98);
 }
 
+/* כרטיס שבת */
 #v-home .hero {
-  height: 225px;
-  margin-top: 8px;
-  border-radius: 20px;
-  box-shadow: 0 7px 20px rgba(24,63,53,.16);
+  height: 230px;
+  margin-top: 0;
+  margin-bottom: 18px;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #183f35;
+  box-shadow: 0 10px 26px rgba(24, 63, 53, .20);
+}
+
+#v-home .hero img.art {
+  width: 72%;
+  opacity: .9;
+}
+
+#v-home .hero:before {
+  background: linear-gradient(
+    270deg,
+    #183f35 12%,
+    rgba(24, 63, 53, .94) 35%,
+    rgba(24, 63, 53, .58) 62%,
+    rgba(24, 63, 53, .08) 100%
+  );
+}
+
+#v-home .hero .in {
+  padding: 22px 22px;
 }
 
 #v-home .hero h2 {
-  font-size: 23px;
+  font-size: 25px;
+  font-weight: 800;
 }
 
-#v-home .card {
-  border: 1px solid #ece8de;
-  border-radius: 17px;
-  box-shadow: 0 3px 12px rgba(24,63,53,.045);
+#v-home .hero .d {
+  margin-top: 8px;
+  font-size: 14px;
+  opacity: .9;
 }
 
-#v-home .pr {
-  padding: 16px;
-  gap: 15px;
+#v-home .hero .cd {
+  justify-content: flex-start;
+  gap: 10px;
+  margin-top: auto;
+  margin-bottom: 12px;
 }
 
-#v-home .ring {
-  width: 66px;
-  height: 66px;
+#v-home .hero .cd > div {
+  min-width: 58px;
+  padding: 8px 5px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 12px;
+  background: rgba(255,255,255,.11);
+  text-align: center;
 }
 
-#v-home .ring i {
-  width: 52px;
-  height: 52px;
-  font-size: 15px;
+#v-home .hero .cd b {
+  display: block;
+  font-size: 25px;
+  line-height: 1.2;
+}
+
+#v-home .hero .cd span {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  opacity: .85;
+}
+
+#v-home .hero .lt {
+  font-size: 13px;
+  opacity: .9;
+}
+
+/* כרטיס התקדמות */
+#v-home .card.pr {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 0;
+  padding: 20px;
+  border: 1px solid #dce6dc;
+  border-radius: 20px;
+  background: #eaf1e9;
+  box-shadow: 0 4px 14px rgba(24, 63, 53, .06);
+}
+
+#v-home .pr .ring {
+  width: 82px;
+  height: 82px;
+  flex: 0 0 82px;
+}
+
+#v-home .pr .ring i {
+  width: 64px;
+  height: 64px;
+  font-size: 18px;
+  color: #183f35;
+}
+
+#v-home .pr .t {
+  flex: 1;
+  min-width: 0;
 }
 
 #v-home .pr h3 {
-  font-size: 17px;
+  margin: 0 0 5px;
+  color: #183f35;
+  font-size: 19px;
+  font-weight: 800;
 }
 
-#v-home .tk {
-  padding: 17px;
-  overflow: visible;
+#v-home .pr p {
+  margin: 0 0 10px;
+  color: #647268;
+  font-size: 13px;
+}
+
+#v-home .pr .bar {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #d3dfd2;
+}
+
+#v-home .pr .bar u {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #c5a15b;
+}
+
+/* כרטיס המשימות שנותרו */
+#v-home .card.tk {
+  margin-top: 18px;
+  padding: 20px;
+  border: 1px solid #ece7dc;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(35, 45, 35, .055);
 }
 
 #v-home .tk h3 {
-  font-size: 19px;
+  margin: 0;
+  color: #183f35;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+#v-home .tk > p {
+  margin: 6px 0 10px;
+  color: #858b84;
+  font-size: 13px;
+}
+
+#v-home .tk ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 #v-home .tk li {
-  gap: 10px;
-  padding: 12px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 10px 0;
+  border-bottom: 1px solid #f0eee8;
   font-size: 15px;
 }
 
+#v-home .tk li:last-child {
+  border-bottom: 0;
+}
+
 #v-home .tk li span {
+  flex: 1;
   padding-left: 0;
 }
 
 #v-home .tk .ck {
-  width: 23px;
-  height: 23px;
+  width: 25px;
+  height: 25px;
+  border: 2px solid #c8d3c8;
+  background: #fff;
 }
 
 #v-home .tk .note {
@@ -502,69 +638,106 @@ header svg.ic{
   display: inline-block;
   width: auto;
   margin: 12px 0 0;
-  padding: 6px 12px;
+  padding: 7px 13px;
   transform: none;
   border-radius: 20px;
-  box-shadow: none;
-  background: #f5f0e4;
-  color: #806b43;
+  background: #f8f0dc;
+  color: #80652f;
   font-size: 12px;
+  font-weight: 700;
 }
 
-#v-home .tk .note:before {
-  display: none;
-}
-
+/* הכנות מרכזיות */
 #v-home .sec {
-  margin: 22px 2px 11px;
+  margin: 26px 0 14px;
+  color: #183f35;
+  font-size: 18px;
+  font-weight: 800;
   text-align: right;
-  font-size: 16px;
-  color: #29483b;
 }
 
 #v-home .q {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 #v-home .q a {
-  min-height: 88px;
   display: flex;
+  min-height: 104px;
   flex-direction: column;
+  align-items: flex-start;
   justify-content: center;
-  align-items: center;
-  gap: 3px;
-  border: 1px solid #ece8de;
-  border-radius: 16px;
-  box-shadow: 0 3px 10px rgba(24,63,53,.045);
-  font-size: 13px;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid #e9e6dc;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 4px 13px rgba(35, 45, 35, .055);
+  color: #34463b;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: right;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+#v-home .q a:active {
+  transform: scale(.97);
 }
 
 #v-home .q a svg {
-  width: 26px;
-  height: 26px;
-  margin-bottom: 3px;
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  padding: 6px;
+  border-radius: 11px;
+  background: #edf3eb;
+  fill: #183f35;
 }
 
-#v-home .q a.on:after {
-  right: 38%;
-  left: 38%;
-  bottom: 6px;
+#v-home .q a.on {
+  border-color: #d8c69b;
+  background: #fffdf8;
 }
 
+#v-home .q a.on svg {
+  background: #f5edda;
+  fill: #a17b35;
+}
+
+/* קרדיט */
 #v-home .credit {
+  margin: 28px 0 10px;
+  color: #969b93;
   font-size: 11px;
-  line-height: 1.6;
-  margin: 20px 0 8px;
+  line-height: 1.7;
 }
 
-@media(max-width:360px) {
+@media (max-width: 360px) {
   #v-home .hero {
-    height: 205px;
+    height: 215px;
   }
 
-  #v-home .tk {
-    padding: 14px;
+  #v-home .hero .in {
+    padding: 17px;
+  }
+
+  #v-home .hero .cd {
+    gap: 6px;
+  }
+
+  #v-home .hero .cd > div {
+    min-width: 51px;
+  }
+
+  #v-home .pr .ring {
+    width: 70px;
+    height: 70px;
+    flex-basis: 70px;
+  }
+
+  #v-home .pr .ring i {
+    width: 54px;
+    height: 54px;
   }
 }
 
@@ -579,14 +752,7 @@ header svg.ic{
 </header>
 
 <div class="view on" id="v-home">
-  <div id="homeAuthBox" class="card" hidden style="margin-top:10px;padding:12px 16px;text-align:center">
-  <button class="pbtn" id="homeAcctGo" type="button" style="width:100%">
-    התחבר עם Google
-  </button>
-  <p id="homeAuthStatus" style="margin:0;font-size:15px;font-weight:700;color:var(--g)" hidden>
-    מחובר עם Google
-  </p>
-</div>
+ 
 <button id="homeRemindersBtn" type="button"
   style="width:100%;margin:10px 0;padding:16px;border:2px solid #c5a15b;border-radius:22px;background:linear-gradient(120deg,#fffaf0,#f7f3ea);color:#183f35;font-size:22px;font-weight:800;box-shadow:0 4px 12px #183f3520">
   <span style="font-size:30px;vertical-align:middle">🔔</span>
