@@ -173,7 +173,65 @@ nav a.on:after{content:"";position:absolute;bottom:-8px;right:30%;left:30%;heigh
 <p class="rn" id="acctcl" hidden></p>
 <p class="rn" id="acctmsg" role="status" aria-live="polite" hidden style="font-weight:700"></p>
 <button class="pbtn" id="acctgo" type="button" hidden style="margin-top:12px;width:100%">התחבר עם Google</button>
-<button class="ghost" id="acctreset" type="button" hidden style="margin-top:12px;width:100%">נקה וטען מחדש</button></section>
+<button class="ghost" id="acctreset" type="button" hidden style="margin-top:12px;width:100%">נקה וטען מחדש</button>
+<div id="familybox" hidden style="margin-top:18px;border-top:1px solid var(--line,#ddd);padding-top:14px">
+  <h3 style="margin:0 0 10px;font-size:17px;font-weight:800;color:var(--g)">המשפחות שלי</h3>
+  <p id="familymsg" class="rn" role="status" aria-live="polite">טוען משפחות...</p>
+  <div id="familylist"></div>
+  <div id="familychildrenbox" style="margin-top:16px;border-top:1px solid var(--line,#ddd);padding-top:14px">
+  <h3 style="margin:0 0 10px;font-size:17px;font-weight:800;color:var(--g)">ילדי המשפחה</h3>
+  <div id="familychildrenlist"></div>
+
+  <form id="familychildform" style="margin-top:12px">
+    <label for="familychildname" style="display:block;font-weight:700;margin-bottom:6px">
+      הוספת ילד או ילדה
+    </label>
+    <input id="familychildname" type="text" maxlength="100" required
+      placeholder="שם הילד או הילדה"
+      style="width:100%;padding:11px;border:1px solid var(--line,#ddd);border-radius:8px">
+
+    <button id="familychildadd" type="submit"
+      style="width:100%;margin-top:8px;padding:11px;border:0;border-radius:8px;background:var(--g);color:white;font-weight:700">
+      הוספת ילד למשפחה
+    </button>
+  </form>
+
+  <p id="familychildmsg" class="rn" role="status" aria-live="polite"></p>
+</div>
+  <label for="familyselect" style="display:block;margin-top:14px;font-weight:700">המשפחה הפעילה</label>
+<select id="familyselect" style="width:100%;margin-top:6px;padding:10px;border-radius:8px"></select>
+<div id="familytasksbox" style="margin-top:18px;border-top:1px solid var(--line,#ddd);padding-top:14px">
+  <h3 style="margin:0 0 8px;font-size:17px;font-weight:800;color:var(--g)">משימות המשפחה לשבת הקרובה</h3>
+  <p id="familytasksdate" class="rn"></p>
+  <p id="familytasksmsg" class="rn" role="status" aria-live="polite">טוען משימות...</p>
+  <div id="familytaskslist"></div>
+  <form id="familytaskform" style="margin-top:14px">
+  <label for="familytasktitle" style="display:block;font-weight:700;margin-bottom:6px">
+    הוספת משימה משפחתית
+  </label>
+  <input id="familytasktitle" type="text" maxlength="200" required
+    placeholder="לדוגמה: להכין את הסלטים"
+    style="width:100%;padding:11px;border:1px solid var(--line,#ddd);border-radius:8px">
+    <label for="familytaskassignee" style="display:block;font-weight:700;margin:10px 0 6px">
+  אחראי לביצוע
+</label>
+<select id="familytaskassignee"
+  style="width:100%;padding:11px;border:1px solid var(--line,#ddd);border-radius:8px">
+  <option value="">ללא שיוך</option>
+</select>
+  <button id="familytaskadd" type="submit"
+    style="width:100%;margin-top:8px;padding:11px;border:0;border-radius:8px;background:var(--g);color:white;font-weight:700">
+    הוספת משימה
+  </button>
+</form>
+</div>
+  <form id="familyform" style="margin-top:14px">
+    <label for="familyname" style="display:block;margin-bottom:6px;font-weight:700">יצירת משפחה חדשה</label>
+    <input id="familyname" type="text" maxlength="100" required placeholder="לדוגמה: משפחת ברנדר" style="width:100%;box-sizing:border-box">
+    <button class="pbtn" id="familycreate" type="submit" style="margin-top:10px;width:100%">יצירת משפחה</button>
+  </form>
+</div>
+</section>
 <section class="card ab">
 <div style="flex:1">
 <h3>אודות האפליקציה</h3><p>הכנות לשבת — לנהל את השבוע ברוגע</p>
@@ -764,6 +822,2160 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
   }
   document.addEventListener('shabbatcloud', render);
   render();
+})();
+</script>
+<script>
+/* ShabbatFamily: הצגת משפחות ויצירת משפחה */
+(function () {
+  'use strict';
+
+  var client = null;
+  var attached = false;
+  var currentUserId = null;
+  var selectedFamilyId = null;
+  var requestId = 0;
+  var currentUserId = null;
+var currentRole = null;
+var assigneeNames = {};
+var familyAssignees = [];
+var familyTaskForm = document.getElementById('familytaskform');
+var assigneeSelect = document.getElementById('familytaskassignee');
+  var box = document.getElementById('familybox');
+  var msg = document.getElementById('familymsg');
+  var list = document.getElementById('familylist');
+  var form = document.getElementById('familyform');
+  var input = document.getElementById('familyname');
+  var submit = document.getElementById('familycreate');
+
+  if (!box || !msg || !list || !form || !input || !submit) return;
+
+  function message(text, error) {
+    msg.textContent = text;
+    msg.style.color = error ? '#b3402a' : '';
+    msg.hidden = !text;
+  }
+
+  function clearFamilies() {
+    requestId++;
+    currentUserId = null;
+    box.hidden = true;
+    list.replaceChildren();
+    input.value = '';
+    submit.disabled = false;
+  }
+
+function renderFamilies(rows) {
+  var select = document.getElementById('familyselect');
+  list.replaceChildren();
+  select.replaceChildren();
+
+  if (!rows || !rows.length) {
+    var empty = document.createElement('p');
+    empty.className = 'rn';
+    empty.textContent = 'עדיין אין לך משפחות. אפשר ליצור משפחה חדשה כאן.';
+    list.appendChild(empty);
+    select.disabled = true;
+    selectedFamilyId = null;
+    return;
+  }
+
+  select.disabled = false;
+
+  rows.forEach(function (family) {
+    var item = document.createElement('div');
+    item.style.cssText = 'padding:10px 12px;margin:7px 0;background:var(--cream,#f7f3ea);border-radius:10px;font-weight:700';
+    item.textContent = family.name;
+    list.appendChild(item);
+
+    var option = document.createElement('option');
+    option.value = family.id;
+    option.textContent = family.name;
+    select.appendChild(option);
+  });
+
+  var savedId = null;
+  try {
+    savedId = localStorage.getItem('shabbat_active_family_v1_' + currentUserId);
+  } catch (e) {}
+
+  var exists = rows.some(function (family) {
+    return family.id === savedId;
+  });
+
+  selectedFamilyId = exists ? savedId : rows[0].id;
+  select.value = selectedFamilyId;
+
+  try {
+    localStorage.setItem('shabbat_active_family_v1_' + currentUserId, selectedFamilyId);
+  } catch (e) {}
+
+  document.dispatchEvent(new CustomEvent('shabbatfamilychange', {
+    detail: { familyId: selectedFamilyId }
+  }));
+}
+
+  function loadFamilies() {
+    if (!client || !currentUserId) return;
+
+    var id = ++requestId;
+    message('טוען משפחות...', false);
+
+    client.from('families')
+      .select('id,name,owner_user_id,status,created_at')
+      .order('created_at', { ascending: false })
+      .then(function (result) {
+        if (id !== requestId || !currentUserId) return;
+
+        if (result.error) {
+          message('לא ניתן לטעון את המשפחות כרגע.', true);
+          return;
+        }
+
+        renderFamilies(result.data || []);
+        message('', false);
+      })
+      .catch(function () {
+        if (id === requestId) {
+          message('אירעה שגיאה בטעינת המשפחות.', true);
+        }
+      });
+  }
+
+  function setUser(user) {
+    var nextId = user && user.id ? user.id : null;
+
+    if (nextId === currentUserId) return;
+
+    clearFamilies();
+
+    if (!nextId) return;
+
+    currentUserId = nextId;
+    box.hidden = false;
+    loadFamilies();
+  }
+
+  function attach() {
+    if (attached) return;
+
+    var cloud = window.ShabbatCloud;
+    if (!cloud || !cloud.client || !cloud.client.auth) return;
+
+    attached = true;
+    client = cloud.client;
+
+    client.auth.onAuthStateChange(function (event, session) {
+      setTimeout(function () {
+        setUser(session && session.user ? session.user : null);
+      }, 0);
+    });
+
+    client.auth.getSession().then(function (result) {
+      if (result.error) {
+        message('לא ניתן לבדוק את מצב ההתחברות.', true);
+        return;
+      }
+      setUser(result.data.session && result.data.session.user);
+    }).catch(function () {
+      message('לא ניתן לבדוק את מצב ההתחברות.', true);
+    });
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    var name = input.value.trim();
+    if (!name || !client || !currentUserId || submit.disabled) return;
+
+    submit.disabled = true;
+    message('יוצר משפחה...', false);
+
+    client.rpc('create_family', { p_name: name })
+      .then(function (result) {
+        if (result.error) {
+          message('יצירת המשפחה נכשלה. אפשר לנסות שוב.', true);
+          return;
+        }
+
+        input.value = '';
+        message('המשפחה נוצרה בהצלחה.', false);
+        loadFamilies();
+      })
+      .catch(function () {
+        message('אירעה שגיאה ביצירת המשפחה.', true);
+      })
+      .finally(function () {
+        submit.disabled = false;
+      });
+  });
+var familySelect = document.getElementById('familyselect');
+
+familySelect.addEventListener('change', function () {
+  selectedFamilyId = familySelect.value;
+
+  try {
+    localStorage.setItem('shabbat_active_family_v1_' + currentUserId, selectedFamilyId);
+  } catch (e) {}
+
+  document.dispatchEvent(new CustomEvent('shabbatfamilychange', {
+    detail: { familyId: selectedFamilyId }
+  }));
+});
+
+window.ShabbatFamily = {
+  state: function () {
+    return {
+      familyId: selectedFamilyId,
+      userId: currentUserId
+    };
+  }
+};
+  document.addEventListener('shabbatcloud', attach);
+  attach();
+})();
+</script>
+<script>
+/* ShabbatFamilyTasks: הצגת משימות משפחתיות מהענן */
+(function () {
+  'use strict';
+
+  var client = null;
+  var attached = false;
+  var activeFamilyId = null;
+  var requestId = 0;
+
+  var box = document.getElementById('familytasksbox');
+  var dateEl = document.getElementById('familytasksdate');
+  var msg = document.getElementById('familytasksmsg');
+  var list = document.getElementById('familytaskslist');
+
+  if (!box || !dateEl || !msg || !list) return;
+
+  function showMessage(text, error) {
+    msg.textContent = text || '';
+    msg.style.color = error ? '#b3402a' : '';
+    msg.hidden = !text;
+  }
+
+  function clearTasks() {
+    requestId++;
+    activeFamilyId = null;
+    list.replaceChildren();
+    dateEl.textContent = '';
+    showMessage('', false);
+  }
+
+function renderTasks(tasks) {
+  list.replaceChildren();
+
+  if (!tasks.length) {
+    var empty = document.createElement('p');
+    empty.className = 'rn';
+    empty.textContent = 'עדיין לא הוגדרו משימות משפחתיות לשבת הזו.';
+    list.appendChild(empty);
+    return;
+  }
+
+  tasks.forEach(function (task) {
+    var item = document.createElement('div');
+    item.style.cssText =
+      'display:flex;align-items:center;justify-content:space-between;gap:10px;' +
+      'padding:11px 12px;margin:7px 0;background:var(--cream,#f7f3ea);' +
+      'border-radius:10px';
+
+    var title = document.createElement('span');
+    title.textContent = task.title;
+    title.style.fontWeight = '700';
+    title.style.flex = '1';
+    var assigneeKey = task.assigned_to_user_id
+  ? 'user:' + task.assigned_to_user_id
+  : task.assigned_to_child_profile_id
+    ? 'child:' + task.assigned_to_child_profile_id
+    : '';
+
+if (assigneeKey) {
+  var assignee = document.createElement('small');
+  assignee.textContent = 'אחראי: ' + (assigneeNames[assigneeKey] || 'לא ידוע');
+  assignee.style.cssText = 'display:block;color:var(--mut);margin-top:3px';
+  title.appendChild(assignee);
+}
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = task.status === 'completed' ? 'החזר לפתוחה' : 'סמן כהושלמה';
+    button.style.cssText =
+      'padding:7px 10px;border:0;border-radius:7px;' +
+      'background:var(--g);color:white;font-weight:700;cursor:pointer';
+      var canUpdate =
+  currentRole === 'owner' ||
+  currentRole === 'adult' ||
+  task.assigned_to_user_id === currentUserId;
+
+if (!canUpdate) {
+  button.disabled = true;
+  button.style.opacity = '0.45';
+  button.title = 'רק האחראי או מבוגר במשפחה יכולים לעדכן משימה זו';
+}
+
+    if (task.status === 'completed') {
+      title.style.textDecoration = 'line-through';
+      title.style.opacity = '0.65';
+    }
+
+    button.addEventListener('click', function () {
+      button.disabled = true;
+      var newStatus = task.status === 'completed' ? 'open' : 'completed';
+
+      client.rpc('update_family_task_status', {
+        p_task_id: task.id,
+        p_status: newStatus
+      }).then(function (result) {
+        if (result.error) {
+          showMessage('לא ניתן לעדכן את המשימה. ייתכן שאין לך הרשאה.', true);
+          button.disabled = false;
+          return;
+        }
+
+        loadTasks(activeFamilyId);
+      }).catch(function () {
+        showMessage('אירעה שגיאה בעדכון המשימה.', true);
+        button.disabled = false;
+      });
+    });
+
+    item.appendChild(title);
+    item.appendChild(button);
+    list.appendChild(item);
+  });
+}
+
+  function loadTasks(familyId) {
+    if (!client || !familyId) return;
+
+    activeFamilyId = familyId;
+    var id = ++requestId;
+    var date = shabbatKey();
+
+    dateEl.textContent = 'תאריך שבת: ' + date;
+    list.replaceChildren();
+    showMessage('טוען משימות...', false);
+
+    client.from('family_tasks')
+.select('id,title,category,status,sort_order,assigned_to_user_id,assigned_to_child_profile_id')      .eq('family_id', familyId)
+      .eq('shabbat_date', date)
+      .order('sort_order', { ascending: true })
+      .then(function (result) {
+        if (id !== requestId || activeFamilyId !== familyId) return;
+
+        if (result.error) {
+          showMessage('לא ניתן לטעון את המשימות המשפחתיות.', true);
+          return;
+        }
+
+        renderTasks(result.data || []);
+        showMessage('', false);
+      })
+      .catch(function () {
+        if (id === requestId) {
+          showMessage('אירעה שגיאה בטעינת המשימות.', true);
+        }
+      });
+  }
+  function loadAssignees(familyId, userId) {
+  assigneeNames = {};
+  familyAssignees = [];
+  currentRole = null;
+
+  if (assigneeSelect) {
+    assigneeSelect.replaceChildren();
+    var empty = document.createElement('option');
+    empty.value = '';
+    empty.textContent = 'ללא שיוך';
+    assigneeSelect.appendChild(empty);
+  }
+
+  return client.from('family_members')
+    .select('user_id,role')
+    .eq('family_id', familyId)
+    .eq('status', 'active')
+    .then(function (result) {
+      if (result.error) throw result.error;
+
+      var members = result.data || [];
+      var userIds = members.map(function (m) { return m.user_id; });
+
+      var me = members.find(function (m) {
+        return m.user_id === userId;
+      });
+
+      currentRole = me ? me.role : null;
+
+      if (!userIds.length) return [];
+
+      return client.from('profiles')
+        .select('id,display_name')
+        .in('id', userIds)
+        .then(function (profilesResult) {
+          if (profilesResult.error) throw profilesResult.error;
+
+          var profiles = profilesResult.data || [];
+
+          members.forEach(function (member) {
+            var profile = profiles.find(function (p) {
+              return p.id === member.user_id;
+            });
+
+            var name = profile && profile.display_name
+              ? profile.display_name
+              : 'חבר משפחה';
+
+            assigneeNames['user:' + member.user_id] = name;
+            familyAssignees.push({
+              value: 'user:' + member.user_id,
+              label: name
+            });
+          });
+
+          return client.from('family_child_profiles')
+            .select('id,display_name')
+            .eq('family_id', familyId)
+            .eq('is_active', true);
+        });
+    })
+    .then(function (result) {
+      if (!result) return;
+
+      if (result.error) throw result.error;
+
+      (result.data || []).forEach(function (child) {
+        var value = 'child:' + child.id;
+        var name = child.display_name || 'ילד';
+
+        assigneeNames[value] = name;
+        familyAssignees.push({
+          value: value,
+          label: name + ' (ילד)'
+        });
+      });
+
+      if (assigneeSelect) {
+        familyAssignees.forEach(function (person) {
+          var option = document.createElement('option');
+          option.value = person.value;
+          option.textContent = person.label;
+          assigneeSelect.appendChild(option);
+        });
+      }
+
+      if (familyTaskForm) {
+        familyTaskForm.hidden =
+          currentRole !== 'owner' && currentRole !== 'adult';
+      }
+    });
+}
+function refreshSelectedFamily() {
+  var family = window.ShabbatFamily &&
+    window.ShabbatFamily.state();
+
+  var familyId = family && family.familyId;
+  currentUserId = family && family.userId;
+
+  if (familyId && currentUserId) {
+    activeFamilyId = familyId;
+    showMessage('טוען משימות...', false);
+
+    loadAssignees(familyId, currentUserId)
+      .then(function () {
+        if (activeFamilyId === familyId) loadTasks(familyId);
+      })
+      .catch(function (error) {
+        console.error('Family assignees error:', error);
+        showMessage('לא ניתן לטעון את רשימת בני המשפחה.', true);
+      });
+  } else {
+    clearTasks();
+    if (familyTaskForm) familyTaskForm.hidden = true;
+  }
+}
+
+  function attach() {
+    if (attached) return;
+
+    var cloud = window.ShabbatCloud;
+    if (!cloud || !cloud.client || !cloud.client.auth) return;
+
+    attached = true;
+    client = cloud.client;
+
+    client.auth.onAuthStateChange(function (event, session) {
+      setTimeout(function () {
+        if (!session || !session.user) {
+          clearTasks();
+        } else {
+          refreshSelectedFamily();
+        }
+      }, 0);
+    });
+
+    refreshSelectedFamily();
+  }
+var taskForm = document.getElementById('familytaskform');
+var taskInput = document.getElementById('familytasktitle');
+var taskAdd = document.getElementById('familytaskadd');
+
+if (taskForm && taskInput && taskAdd) {
+  taskForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    var title = taskInput.value.trim();
+    if (!title || !activeFamilyId) return;
+
+    var familyId = activeFamilyId;
+    var date = shabbatKey();
+
+    taskAdd.disabled = true;
+    showMessage('מוסיף משימה...', false);
+
+    client.from('family_tasks')
+      .select('sort_order')
+      .eq('family_id', familyId)
+      .eq('shabbat_date', date)
+      .order('sort_order', { ascending: false })
+      .limit(1)
+      .then(function (result) {
+        if (result.error) throw result.error;
+
+        var nextOrder = result.data && result.data.length
+          ? (result.data[0].sort_order || 0) + 1
+          : 0;
+
+     var selected = assigneeSelect ? assigneeSelect.value : '';
+
+var assignedUserId = selected.indexOf('user:') === 0
+  ? selected.substring(5)
+  : null;
+
+var assignedChildId = selected.indexOf('child:') === 0
+  ? selected.substring(6)
+  : null;
+
+return client.rpc('create_family_task', {
+  p_family_id: familyId,
+  p_shabbat_date: date,
+  p_title: title,
+  p_category: null,
+  p_assigned_to_user_id: assignedUserId,
+  p_assigned_to_child_profile_id: assignedChildId,
+  p_sort_order: nextOrder
+});
+      })
+      .then(function (result) {
+        if (result.error) throw result.error;
+
+        taskInput.value = '';
+        showMessage('המשימה נוספה.', false);
+        loadTasks(familyId);
+      })
+      .catch(function (error) {
+        console.error('Family task creation error:', error);
+        showMessage('לא ניתן להוסיף את המשימה.', true);
+      })
+      .finally(function () {
+        taskAdd.disabled = false;
+      });
+  });
+}
+  document.addEventListener('shabbatfamilychange', refreshSelectedFamily);
+  document.addEventListener('shabbatcloud', attach);
+
+  attach();
+})();
+</script>
+<script>
+/* ShabbatFamilyChildren: ניהול פרופילי ילדים */
+(function () {
+  'use strict';
+
+  var client = null;
+  var familyId = null;
+  var userId = null;
+  var requestId = 0;
+
+  var form = document.getElementById('familychildform');
+  var input = document.getElementById('familychildname');
+  var addButton = document.getElementById('familychildadd');
+  var list = document.getElementById('familychildrenlist');
+  var msg = document.getElementById('familychildmsg');
+
+  if (!form || !input || !addButton || !list || !msg) return;
+
+  function message(text, error) {
+    msg.textContent = text || '';
+    msg.style.color = error ? '#b3402a' : '';
+  }
+
+  function clear() {
+    requestId++;
+    familyId = null;
+    userId = null;
+    list.replaceChildren();
+    form.hidden = true;
+    message('', false);
+  }
+
+  function loadChildren() {
+    if (!client || !familyId) return;
+
+    var id = ++requestId;
+    var selectedFamily = familyId;
+
+    message('טוען ילדים...', false);
+    list.replaceChildren();
+
+    client.from('family_child_profiles')
+      .select('id,display_name')
+      .eq('family_id', selectedFamily)
+      .eq('is_active', true)
+      .order('created_at', { ascending: true })
+      .then(function (result) {
+        if (id !== requestId || familyId !== selectedFamily) return;
+
+        if (result.error) throw result.error;
+
+        var children = result.data || [];
+        list.replaceChildren();
+
+        if (!children.length) {
+          var empty = document.createElement('p');
+          empty.className = 'rn';
+          empty.textContent = 'עדיין לא נוספו ילדים למשפחה.';
+          list.appendChild(empty);
+        } else {
+          children.forEach(function (child) {
+            var item = document.createElement('p');
+            item.className = 'rn';
+            item.style.cssText = 'padding:7px 10px;margin:5px 0;background:var(--cream,#f7f3ea);border-radius:8px';
+            item.textContent = child.display_name;
+            list.appendChild(item);
+          });
+        }
+
+        message('', false);
+      })
+      .catch(function (error) {
+        if (id !== requestId) return;
+        console.error('Family children loading error:', error);
+        message('לא ניתן לטעון את רשימת הילדים.', true);
+      });
+  }
+
+  function refreshFamily() {
+    var state = window.ShabbatFamily &&
+      window.ShabbatFamily.state();
+
+    if (!state || !state.familyId || !state.userId) {
+      clear();
+      return;
+    }
+
+    familyId = state.familyId;
+    userId = state.userId;
+
+    client.from('family_members')
+      .select('role')
+      .eq('family_id', familyId)
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .maybeSingle()
+      .then(function (result) {
+        if (result.error) throw result.error;
+
+        if (!result.data || (result.data.role !== 'owner' && result.data.role !== 'adult')) {
+          form.hidden = true;
+          message('', false);
+          loadChildren();
+          return;
+        }
+
+        form.hidden = false;
+        loadChildren();
+      })
+      .catch(function (error) {
+        console.error('Family role loading error:', error);
+        form.hidden = true;
+        message('לא ניתן לבדוק הרשאות להוספת ילדים.', true);
+      });
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    var name = input.value.trim();
+    if (!name || !familyId || !client) return;
+
+    var selectedFamily = familyId;
+
+    addButton.disabled = true;
+    message('מוסיף ילד...', false);
+
+    client.rpc('create_family_child_profile', {
+      p_family_id: selectedFamily,
+      p_display_name: name
+    })
+    .then(function (result) {
+      if (result.error) throw result.error;
+
+      if (familyId !== selectedFamily) return;
+
+      input.value = '';
+      message('הילד נוסף למשפחה.', false);
+      loadChildren();
+
+      document.dispatchEvent(new CustomEvent('shabbatfamilychange', {
+        detail: { familyId: selectedFamily }
+      }));
+    })
+    .catch(function (error) {
+      console.error('Family child creation error:', error);
+      message('לא ניתן להוסיף את הילד. בדוק את ההרשאות ונסה שוב.', true);
+    })
+    .finally(function () {
+      addButton.disabled = false;
+    });
+  });
+
+  function attach() {
+    var cloud = window.ShabbatCloud;
+    if (!cloud || !cloud.client) return;
+
+    client = cloud.client;
+    refreshFamily();
+
+    client.auth.onAuthStateChange(function (event, session) {
+      setTimeout(function () {
+        if (!session || !session.user) {
+          clear();
+        } else {
+          refreshFamily();
+        }
+      }, 0);
+    });
+  }
+
+  document.addEventListener('shabbatfamilychange', refreshFamily);
+  document.addEventListener('shabbatcloud', attach);
+
+  attach();
+})();
+</script>
+<script>
+/* ShabbatFamilyChildren: ניהול פרופילי ילדים */
+(function () {
+  'use strict';
+
+  var client = null;
+  var familyId = null;
+  var userId = null;
+  var requestId = 0;
+
+  var form = document.getElementById('familychildform');
+  var input = document.getElementById('familychildname');
+  var addButton = document.getElementById('familychildadd');
+  var list = document.getElementById('familychildrenlist');
+  var msg = document.getElementById('familychildmsg');
+
+  if (!form || !input || !addButton || !list || !msg) return;
+
+  function message(text, error) {
+    msg.textContent = text || '';
+    msg.style.color = error ? '#b3402a' : '';
+  }
+
+  function clear() {
+    requestId++;
+    familyId = null;
+    userId = null;
+    list.replaceChildren();
+    form.hidden = true;
+    message('', false);
+  }
+
+  function loadChildren() {
+    if (!client || !familyId) return;
+
+    var id = ++requestId;
+    var selectedFamily = familyId;
+
+    message('טוען ילדים...', false);
+    list.replaceChildren();
+
+    client.from('family_child_profiles')
+      .select('id,display_name')
+      .eq('family_id', selectedFamily)
+      .eq('is_active', true)
+      .order('created_at', { ascending: true })
+      .then(function (result) {
+        if (id !== requestId || familyId !== selectedFamily) return;
+
+        if (result.error) throw result.error;
+
+        var children = result.data || [];
+        list.replaceChildren();
+
+        if (!children.length) {
+          var empty = document.createElement('p');
+          empty.className = 'rn';
+          empty.textContent = 'עדיין לא נוספו ילדים למשפחה.';
+          list.appendChild(empty);
+        } else {
+          children.forEach(function (child) {
+            var item = document.createElement('p');
+            item.className = 'rn';
+            item.style.cssText = 'padding:7px 10px;margin:5px 0;background:var(--cream,#f7f3ea);border-radius:8px';
+            item.textContent = child.display_name;
+            list.appendChild(item);
+          });
+        }
+
+        message('', false);
+      })
+      .catch(function (error) {
+        if (id !== requestId) return;
+        console.error('Family children loading error:', error);
+        message('לא ניתן לטעון את רשימת הילדים.', true);
+      });
+  }
+
+  function refreshFamily() {
+    var state = window.ShabbatFamily &&
+      window.ShabbatFamily.state();
+
+    if (!state || !state.familyId || !state.userId) {
+      clear();
+      return;
+    }
+
+    familyId = state.familyId;
+    userId = state.userId;
+
+    client.from('family_members')
+      .select('role')
+      .eq('family_id', familyId)
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .maybeSingle()
+      .then(function (result) {
+        if (result.error) throw result.error;
+
+        if (!result.data || (result.data.role !== 'owner' && result.data.role !== 'adult')) {
+          form.hidden = true;
+          message('', false);
+          loadChildren();
+          return;
+        }
+
+        form.hidden = false;
+        loadChildren();
+      })
+      .catch(function (error) {
+        console.error('Family role loading error:', error);
+        form.hidden = true;
+        message('לא ניתן לבדוק הרשאות להוספת ילדים.', true);
+      });
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    var name = input.value.trim();
+    if (!name || !familyId || !client) return;
+
+    var selectedFamily = familyId;
+
+    addButton.disabled = true;
+    message('מוסיף ילד...', false);
+
+    client.rpc('create_family_child_profile', {
+      p_family_id: selectedFamily,
+      p_display_name: name
+    })
+    .then(function (result) {
+      if (result.error) throw result.error;
+
+      if (familyId !== selectedFamily) return;
+
+      input.value = '';
+      message('הילד נוסף למשפחה.', false);
+      loadChildren();
+
+      document.dispatchEvent(new CustomEvent('shabbatfamilychange', {
+        detail: { familyId: selectedFamily }
+      }));
+    })
+    .catch(function (error) {
+      console.error('Family child creation error:', error);
+      message('לא ניתן להוסיף את הילד. בדוק את ההרשאות ונסה שוב.', true);
+    })
+    .finally(function () {
+      addButton.disabled = false;
+    });
+  });
+
+  function attach() {
+    var cloud = window.ShabbatCloud;
+    if (!cloud || !cloud.client) return;
+
+    client = cloud.client;
+    refreshFamily();
+
+    client.auth.onAuthStateChange(function (event, session) {
+      setTimeout(function () {
+        if (!session || !session.user) {
+          clear();
+        } else {
+          refreshFamily();
+        }
+      }, 0);
+    });
+  }
+
+  document.addEventListener('shabbatfamilychange', refreshFamily);
+  document.addEventListener('shabbatcloud', attach);
+
+  attach();
+})();
+</script>
+<script>
+/* ShabbatFamilyChildren: ניהול פרופילי ילדים */
+(function () {
+  'use strict';
+
+  var client = null;
+  var familyId = null;
+  var userId = null;
+  var requestId = 0;
+
+  var form = document.getElementById('familychildform');
+  var input = document.getElementById('familychildname');
+  var addButton = document.getElementById('familychildadd');
+  var list = document.getElementById('familychildrenlist');
+  var msg = document.getElementById('familychildmsg');
+
+  if (!form || !input || !addButton || !list || !msg) return;
+
+  function message(text, error) {
+    msg.textContent = text || '';
+    msg.style.color = error ? '#b3402a' : '';
+  }
+
+  function clear() {
+    requestId++;
+    familyId = null;
+    userId = null;
+    list.replaceChildren();
+    form.hidden = true;
+    message('', false);
+  }
+
+  function loadChildren() {
+    if (!client || !familyId) return;
+
+    var id = ++requestId;
+    var selectedFamily = familyId;
+
+    message('טוען ילדים...', false);
+    list.replaceChildren();
+
+    client.from('family_child_profiles')
+      .select('id,display_name')
+      .eq('family_id', selectedFamily)
+      .eq('is_active', true)
+      .order('created_at', { ascending: true })
+      .then(function (result) {
+        if (id !== requestId || familyId !== selectedFamily) return;
+
+        if (result.error) throw result.error;
+
+        var children = result.data || [];
+        list.replaceChildren();
+
+        if (!children.length) {
+          var empty = document.createElement('p');
+          empty.className = 'rn';
+          empty.textContent = 'עדיין לא נוספו ילדים למשפחה.';
+          list.appendChild(empty);
+        } else {
+          children.forEach(function (child) {
+            var item = document.createElement('p');
+            item.className = 'rn';
+            item.style.cssText = 'padding:7px 10px;margin:5px 0;background:var(--cream,#f7f3ea);border-radius:8px';
+            item.textContent = child.display_name;
+            list.appendChild(item);
+          });
+        }
+
+        message('', false);
+      })
+      .catch(function (error) {
+        if (id !== requestId) return;
+        console.error('Family children loading error:', error);
+        message('לא ניתן לטעון את רשימת הילדים.', true);
+      });
+  }
+
+  function refreshFamily() {
+    var state = window.ShabbatFamily &&
+      window.ShabbatFamily.state();
+
+    if (!state || !state.familyId || !state.userId) {
+      clear();
+      return;
+    }
+
+    familyId = state.familyId;
+    userId = state.userId;
+
+    client.from('family_members')
+      .select('role')
+      .eq('family_id', familyId)
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .maybeSingle()
+      .then(function (result) {
+        if (result.error) throw result.error;
+
+        if (!result.data || (result.data.role !== 'owner' && result.data.role !== 'adult')) {
+          form.hidden = true;
+          message('', false);
+          loadChildren();
+          return;
+        }
+
+        form.hidden = false;
+        loadChildren();
+      })
+      .catch(function (error) {
+        console.error('Family role loading error:', error);
+        form.hidden = true;
+        message('לא ניתן לבדוק הרשאות להוספת ילדים.', true);
+      });
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    var name = input.value.trim();
+    if (!name || !familyId || !client) return;
+
+    var selectedFamily = familyId;
+
+    addButton.disabled = true;
+    message('מוסיף ילד...', false);
+
+    client.rpc('create_family_child_profile', {
+      p_family_id: selectedFamily,
+      p_display_name: name
+    })
+    .then(function (result) {
+      if (result.error) throw result.error;
+
+      if (familyId !== selectedFamily) return;
+
+      input.value = '';
+      message('הילד נוסף למשפחה.', false);
+      loadChildren();
+
+      document.dispatchEvent(new CustomEvent('shabbatfamilychange', {
+        detail: { familyId: selectedFamily }
+      }));
+    })
+    .catch(function (error) {
+      console.error('Family child creation error:', error);
+      message('לא ניתן להוסיף את הילד. בדוק את ההרשאות ונסה שוב.', true);
+    })
+    .finally(function () {
+      addButton.disabled = false;
+    });
+  });
+
+  function attach() {
+    var cloud = window.ShabbatCloud;
+    if (!cloud || !cloud.client) return;
+
+    client = cloud.client;
+    refreshFamily();
+
+    client.auth.onAuthStateChange(function (event, session) {
+      setTimeout(function () {
+        if (!session || !session.user) {
+          clear();
+        } else {
+          refreshFamily();
+        }
+      }, 0);
+    });
+  }
+
+  document.addEventListener('shabbatfamilychange', refreshFamily);
+  document.addEventListener('shabbatcloud', attach);
+
+  attach();
+})();
+</script><script>
+/* ShabbatFamilyChildren: ניהול פרופילי ילדים */
+(function () {
+  'use strict';
+
+  var client = null;
+  var familyId = null;
+  var userId = null;
+  var requestId = 0;
+
+  var form = document.getElementById('familychildform');
+  var input = document.getElementById('familychildname');
+  var addButton = document.getElementById('familychildadd');
+  var list = document.getElementById('familychildrenlist');
+  var msg = document.getElementById('familychildmsg');
+
+  if (!form || !input || !addButton || !list || !msg) return;
+
+  function message(text, error) {
+    msg.textContent = text || '';
+    msg.style.color = error ? '#b3402a' : '';
+  }
+
+  function clear() {
+    requestId++;
+    familyId = null;
+    userId = null;
+    list.replaceChildren();
+    form.hidden = true;
+    message('', false);
+  }
+
+  function loadChildren() {
+    if (!client || !familyId) return;
+
+    var id = ++requestId;
+    var selectedFamily = familyId;
+
+    message('טוען ילדים...', false);
+    list.replaceChildren();
+
+    client.from('family_child_profiles')
+      .select('id,display_name')
+      .eq('family_id', selectedFamily)
+      .eq('is_active', true)
+      .order('created_at', { ascending: true })
+      .then(function (result) {
+        if (id !== requestId || familyId !== selectedFamily) return;
+
+        if (result.error) throw result.error;
+
+        var children = result.data || [];
+        list.replaceChildren();
+
+        if (!children.length) {
+          var empty = document.createElement('p');
+          empty.className = 'rn';
+          empty.textContent = 'עדיין לא נוספו ילדים למשפחה.';
+          list.appendChild(empty);
+        } else {
+          children.forEach(function (child) {
+            var item = document.createElement('p');
+            item.className = 'rn';
+            item.style.cssText = 'padding:7px 10px;margin:5px 0;background:var(--cream,#f7f3ea);border-radius:8px';
+            item.textContent = child.display_name;
+            list.appendChild(item);
+          });
+        }
+
+        message('', false);
+      })
+      .catch(function (error) {
+        if (id !== requestId) return;
+        console.error('Family children loading error:', error);
+        message('לא ניתן לטעון את רשימת הילדים.', true);
+      });
+  }
+
+  function refreshFamily() {
+    var state = window.ShabbatFamily &&
+      window.ShabbatFamily.state();
+
+    if (!state || !state.familyId || !state.userId) {
+      clear();
+      return;
+    }
+
+    familyId = state.familyId;
+    userId = state.userId;
+
+    client.from('family_members')
+      .select('role')
+      .eq('family_id', familyId)
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .maybeSingle()
+      .then(function (result) {
+        if (result.error) throw result.error;
+
+        if (!result.data || (result.data.role !== 'owner' && result.data.role !== 'adult')) {
+          form.hidden = true;
+          message('', false);
+          loadChildren();
+          return;
+        }
+
+        form.hidden = false;
+        loadChildren();
+      })
+      .catch(function (error) {
+        console.error('Family role loading error:', error);
+        form.hidden = true;
+        message('לא ניתן לבדוק הרשאות להוספת ילדים.', true);
+      });
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    var name = input.value.trim();
+    if (!name || !familyId || !client) return;
+
+    var selectedFamily = familyId;
+
+    addButton.disabled = true;
+    message('מוסיף ילד...', false);
+
+    client.rpc('create_family_child_profile', {
+      p_family_id: selectedFamily,
+      p_display_name: name
+    })
+    .then(function (result) {
+      if (result.error) throw result.error;
+
+      if (familyId !== selectedFamily) return;
+
+      input.value = '';
+      message('הילד נוסף למשפחה.', false);
+      loadChildren();
+
+      document.dispatchEvent(new CustomEvent('shabbatfamilychange', {
+        detail: { familyId: selectedFamily }
+      }));
+    })
+    .catch(function (error) {
+      console.error('Family child creation error:', error);
+      message('לא ניתן להוסיף את הילד. בדוק את ההרשאות ונסה שוב.', true);
+    })
+    .finally(function () {
+      addButton.disabled = false;
+    });
+  });
+
+  function attach() {
+    var cloud = window.ShabbatCloud;
+    if (!cloud || !cloud.client) return;
+
+    client = cloud.client;
+    refreshFamily();
+
+    client.auth.onAuthStateChange(function (event, session) {
+      setTimeout(function () {
+        if (!session || !session.user) {
+          clear();
+        } else {
+          refreshFamily();
+        }
+      }, 0);
+    });
+  }
+
+  document.addEventListener('shabbatfamilychange', refreshFamily);
+  document.addEventListener('shabbatcloud', attach);
+
+  attach();
+})();
+</script><script>
+/* ShabbatFamilyChildren: ניהול פרופילי ילדים */
+(function () {
+  'use strict';
+
+  var client = null;
+  var familyId = null;
+  var userId = null;
+  var requestId = 0;
+
+  var form = document.getElementById('familychildform');
+  var input = document.getElementById('familychildname');
+  var addButton = document.getElementById('familychildadd');
+  var list = document.getElementById('familychildrenlist');
+  var msg = document.getElementById('familychildmsg');
+
+  if (!form || !input || !addButton || !list || !msg) return;
+
+  function message(text, error) {
+    msg.textContent = text || '';
+    msg.style.color = error ? '#b3402a' : '';
+  }
+
+  function clear() {
+    requestId++;
+    familyId = null;
+    userId = null;
+    list.replaceChildren();
+    form.hidden = true;
+    message('', false);
+  }
+
+  function loadChildren() {
+    if (!client || !familyId) return;
+
+    var id = ++requestId;
+    var selectedFamily = familyId;
+
+    message('טוען ילדים...', false);
+    list.replaceChildren();
+
+    client.from('family_child_profiles')
+      .select('id,display_name')
+      .eq('family_id', selectedFamily)
+      .eq('is_active', true)
+      .order('created_at', { ascending: true })
+      .then(function (result) {
+        if (id !== requestId || familyId !== selectedFamily) return;
+
+        if (result.error) throw result.error;
+
+        var children = result.data || [];
+        list.replaceChildren();
+
+        if (!children.length) {
+          var empty = document.createElement('p');
+          empty.className = 'rn';
+          empty.textContent = 'עדיין לא נוספו ילדים למשפחה.';
+          list.appendChild(empty);
+        } else {
+          children.forEach(function (child) {
+            var item = document.createElement('p');
+            item.className = 'rn';
+            item.style.cssText = 'padding:7px 10px;margin:5px 0;background:var(--cream,#f7f3ea);border-radius:8px';
+            item.textContent = child.display_name;
+            list.appendChild(item);
+          });
+        }
+
+        message('', false);
+      })
+      .catch(function (error) {
+        if (id !== requestId) return;
+        console.error('Family children loading error:', error);
+        message('לא ניתן לטעון את רשימת הילדים.', true);
+      });
+  }
+
+  function refreshFamily() {
+    var state = window.ShabbatFamily &&
+      window.ShabbatFamily.state();
+
+    if (!state || !state.familyId || !state.userId) {
+      clear();
+      return;
+    }
+
+    familyId = state.familyId;
+    userId = state.userId;
+
+    client.from('family_members')
+      .select('role')
+      .eq('family_id', familyId)
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .maybeSingle()
+      .then(function (result) {
+        if (result.error) throw result.error;
+
+        if (!result.data || (result.data.role !== 'owner' && result.data.role !== 'adult')) {
+          form.hidden = true;
+          message('', false);
+          loadChildren();
+          return;
+        }
+
+        form.hidden = false;
+        loadChildren();
+      })
+      .catch(function (error) {
+        console.error('Family role loading error:', error);
+        form.hidden = true;
+        message('לא ניתן לבדוק הרשאות להוספת ילדים.', true);
+      });
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    var name = input.value.trim();
+    if (!name || !familyId || !client) return;
+
+    var selectedFamily = familyId;
+
+    addButton.disabled = true;
+    message('מוסיף ילד...', false);
+
+    client.rpc('create_family_child_profile', {
+      p_family_id: selectedFamily,
+      p_display_name: name
+    })
+    .then(function (result) {
+      if (result.error) throw result.error;
+
+      if (familyId !== selectedFamily) return;
+
+      input.value = '';
+      message('הילד נוסף למשפחה.', false);
+      loadChildren();
+
+      document.dispatchEvent(new CustomEvent('shabbatfamilychange', {
+        detail: { familyId: selectedFamily }
+      }));
+    })
+    .catch(function (error) {
+      console.error('Family child creation error:', error);
+      message('לא ניתן להוסיף את הילד. בדוק את ההרשאות ונסה שוב.', true);
+    })
+    .finally(function () {
+      addButton.disabled = false;
+    });
+  });
+
+  function attach() {
+    var cloud = window.ShabbatCloud;
+    if (!cloud || !cloud.client) return;
+
+    client = cloud.client;
+    refreshFamily();
+
+    client.auth.onAuthStateChange(function (event, session) {
+      setTimeout(function () {
+        if (!session || !session.user) {
+          clear();
+        } else {
+          refreshFamily();
+        }
+      }, 0);
+    });
+  }
+
+  document.addEventListener('shabbatfamilychange', refreshFamily);
+  document.addEventListener('shabbatcloud', attach);
+
+  attach();
+})();
+</script><script>
+/* ShabbatFamilyChildren: ניהול פרופילי ילדים */
+(function () {
+  'use strict';
+
+  var client = null;
+  var familyId = null;
+  var userId = null;
+  var requestId = 0;
+
+  var form = document.getElementById('familychildform');
+  var input = document.getElementById('familychildname');
+  var addButton = document.getElementById('familychildadd');
+  var list = document.getElementById('familychildrenlist');
+  var msg = document.getElementById('familychildmsg');
+
+  if (!form || !input || !addButton || !list || !msg) return;
+
+  function message(text, error) {
+    msg.textContent = text || '';
+    msg.style.color = error ? '#b3402a' : '';
+  }
+
+  function clear() {
+    requestId++;
+    familyId = null;
+    userId = null;
+    list.replaceChildren();
+    form.hidden = true;
+    message('', false);
+  }
+
+  function loadChildren() {
+    if (!client || !familyId) return;
+
+    var id = ++requestId;
+    var selectedFamily = familyId;
+
+    message('טוען ילדים...', false);
+    list.replaceChildren();
+
+    client.from('family_child_profiles')
+      .select('id,display_name')
+      .eq('family_id', selectedFamily)
+      .eq('is_active', true)
+      .order('created_at', { ascending: true })
+      .then(function (result) {
+        if (id !== requestId || familyId !== selectedFamily) return;
+
+        if (result.error) throw result.error;
+
+        var children = result.data || [];
+        list.replaceChildren();
+
+        if (!children.length) {
+          var empty = document.createElement('p');
+          empty.className = 'rn';
+          empty.textContent = 'עדיין לא נוספו ילדים למשפחה.';
+          list.appendChild(empty);
+        } else {
+          children.forEach(function (child) {
+            var item = document.createElement('p');
+            item.className = 'rn';
+            item.style.cssText = 'padding:7px 10px;margin:5px 0;background:var(--cream,#f7f3ea);border-radius:8px';
+            item.textContent = child.display_name;
+            list.appendChild(item);
+          });
+        }
+
+        message('', false);
+      })
+      .catch(function (error) {
+        if (id !== requestId) return;
+        console.error('Family children loading error:', error);
+        message('לא ניתן לטעון את רשימת הילדים.', true);
+      });
+  }
+
+  function refreshFamily() {
+    var state = window.ShabbatFamily &&
+      window.ShabbatFamily.state();
+
+    if (!state || !state.familyId || !state.userId) {
+      clear();
+      return;
+    }
+
+    familyId = state.familyId;
+    userId = state.userId;
+
+    client.from('family_members')
+      .select('role')
+      .eq('family_id', familyId)
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .maybeSingle()
+      .then(function (result) {
+        if (result.error) throw result.error;
+
+        if (!result.data || (result.data.role !== 'owner' && result.data.role !== 'adult')) {
+          form.hidden = true;
+          message('', false);
+          loadChildren();
+          return;
+        }
+
+        form.hidden = false;
+        loadChildren();
+      })
+      .catch(function (error) {
+        console.error('Family role loading error:', error);
+        form.hidden = true;
+        message('לא ניתן לבדוק הרשאות להוספת ילדים.', true);
+      });
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    var name = input.value.trim();
+    if (!name || !familyId || !client) return;
+
+    var selectedFamily = familyId;
+
+    addButton.disabled = true;
+    message('מוסיף ילד...', false);
+
+    client.rpc('create_family_child_profile', {
+      p_family_id: selectedFamily,
+      p_display_name: name
+    })
+    .then(function (result) {
+      if (result.error) throw result.error;
+
+      if (familyId !== selectedFamily) return;
+
+      input.value = '';
+      message('הילד נוסף למשפחה.', false);
+      loadChildren();
+
+      document.dispatchEvent(new CustomEvent('shabbatfamilychange', {
+        detail: { familyId: selectedFamily }
+      }));
+    })
+    .catch(function (error) {
+      console.error('Family child creation error:', error);
+      message('לא ניתן להוסיף את הילד. בדוק את ההרשאות ונסה שוב.', true);
+    })
+    .finally(function () {
+      addButton.disabled = false;
+    });
+  });
+
+  function attach() {
+    var cloud = window.ShabbatCloud;
+    if (!cloud || !cloud.client) return;
+
+    client = cloud.client;
+    refreshFamily();
+
+    client.auth.onAuthStateChange(function (event, session) {
+      setTimeout(function () {
+        if (!session || !session.user) {
+          clear();
+        } else {
+          refreshFamily();
+        }
+      }, 0);
+    });
+  }
+
+  document.addEventListener('shabbatfamilychange', refreshFamily);
+  document.addEventListener('shabbatcloud', attach);
+
+  attach();
+})();
+</script><script>
+/* ShabbatFamilyChildren: ניהול פרופילי ילדים */
+(function () {
+  'use strict';
+
+  var client = null;
+  var familyId = null;
+  var userId = null;
+  var requestId = 0;
+
+  var form = document.getElementById('familychildform');
+  var input = document.getElementById('familychildname');
+  var addButton = document.getElementById('familychildadd');
+  var list = document.getElementById('familychildrenlist');
+  var msg = document.getElementById('familychildmsg');
+
+  if (!form || !input || !addButton || !list || !msg) return;
+
+  function message(text, error) {
+    msg.textContent = text || '';
+    msg.style.color = error ? '#b3402a' : '';
+  }
+
+  function clear() {
+    requestId++;
+    familyId = null;
+    userId = null;
+    list.replaceChildren();
+    form.hidden = true;
+    message('', false);
+  }
+
+  function loadChildren() {
+    if (!client || !familyId) return;
+
+    var id = ++requestId;
+    var selectedFamily = familyId;
+
+    message('טוען ילדים...', false);
+    list.replaceChildren();
+
+    client.from('family_child_profiles')
+      .select('id,display_name')
+      .eq('family_id', selectedFamily)
+      .eq('is_active', true)
+      .order('created_at', { ascending: true })
+      .then(function (result) {
+        if (id !== requestId || familyId !== selectedFamily) return;
+
+        if (result.error) throw result.error;
+
+        var children = result.data || [];
+        list.replaceChildren();
+
+        if (!children.length) {
+          var empty = document.createElement('p');
+          empty.className = 'rn';
+          empty.textContent = 'עדיין לא נוספו ילדים למשפחה.';
+          list.appendChild(empty);
+        } else {
+          children.forEach(function (child) {
+            var item = document.createElement('p');
+            item.className = 'rn';
+            item.style.cssText = 'padding:7px 10px;margin:5px 0;background:var(--cream,#f7f3ea);border-radius:8px';
+            item.textContent = child.display_name;
+            list.appendChild(item);
+          });
+        }
+
+        message('', false);
+      })
+      .catch(function (error) {
+        if (id !== requestId) return;
+        console.error('Family children loading error:', error);
+        message('לא ניתן לטעון את רשימת הילדים.', true);
+      });
+  }
+
+  function refreshFamily() {
+    var state = window.ShabbatFamily &&
+      window.ShabbatFamily.state();
+
+    if (!state || !state.familyId || !state.userId) {
+      clear();
+      return;
+    }
+
+    familyId = state.familyId;
+    userId = state.userId;
+
+    client.from('family_members')
+      .select('role')
+      .eq('family_id', familyId)
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .maybeSingle()
+      .then(function (result) {
+        if (result.error) throw result.error;
+
+        if (!result.data || (result.data.role !== 'owner' && result.data.role !== 'adult')) {
+          form.hidden = true;
+          message('', false);
+          loadChildren();
+          return;
+        }
+
+        form.hidden = false;
+        loadChildren();
+      })
+      .catch(function (error) {
+        console.error('Family role loading error:', error);
+        form.hidden = true;
+        message('לא ניתן לבדוק הרשאות להוספת ילדים.', true);
+      });
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    var name = input.value.trim();
+    if (!name || !familyId || !client) return;
+
+    var selectedFamily = familyId;
+
+    addButton.disabled = true;
+    message('מוסיף ילד...', false);
+
+    client.rpc('create_family_child_profile', {
+      p_family_id: selectedFamily,
+      p_display_name: name
+    })
+    .then(function (result) {
+      if (result.error) throw result.error;
+
+      if (familyId !== selectedFamily) return;
+
+      input.value = '';
+      message('הילד נוסף למשפחה.', false);
+      loadChildren();
+
+      document.dispatchEvent(new CustomEvent('shabbatfamilychange', {
+        detail: { familyId: selectedFamily }
+      }));
+    })
+    .catch(function (error) {
+      console.error('Family child creation error:', error);
+      message('לא ניתן להוסיף את הילד. בדוק את ההרשאות ונסה שוב.', true);
+    })
+    .finally(function () {
+      addButton.disabled = false;
+    });
+  });
+
+  function attach() {
+    var cloud = window.ShabbatCloud;
+    if (!cloud || !cloud.client) return;
+
+    client = cloud.client;
+    refreshFamily();
+
+    client.auth.onAuthStateChange(function (event, session) {
+      setTimeout(function () {
+        if (!session || !session.user) {
+          clear();
+        } else {
+          refreshFamily();
+        }
+      }, 0);
+    });
+  }
+
+  document.addEventListener('shabbatfamilychange', refreshFamily);
+  document.addEventListener('shabbatcloud', attach);
+
+  attach();
+})();
+</script><script>
+/* ShabbatFamilyChildren: ניהול פרופילי ילדים */
+(function () {
+  'use strict';
+
+  var client = null;
+  var familyId = null;
+  var userId = null;
+  var requestId = 0;
+
+  var form = document.getElementById('familychildform');
+  var input = document.getElementById('familychildname');
+  var addButton = document.getElementById('familychildadd');
+  var list = document.getElementById('familychildrenlist');
+  var msg = document.getElementById('familychildmsg');
+
+  if (!form || !input || !addButton || !list || !msg) return;
+
+  function message(text, error) {
+    msg.textContent = text || '';
+    msg.style.color = error ? '#b3402a' : '';
+  }
+
+  function clear() {
+    requestId++;
+    familyId = null;
+    userId = null;
+    list.replaceChildren();
+    form.hidden = true;
+    message('', false);
+  }
+
+  function loadChildren() {
+    if (!client || !familyId) return;
+
+    var id = ++requestId;
+    var selectedFamily = familyId;
+
+    message('טוען ילדים...', false);
+    list.replaceChildren();
+
+    client.from('family_child_profiles')
+      .select('id,display_name')
+      .eq('family_id', selectedFamily)
+      .eq('is_active', true)
+      .order('created_at', { ascending: true })
+      .then(function (result) {
+        if (id !== requestId || familyId !== selectedFamily) return;
+
+        if (result.error) throw result.error;
+
+        var children = result.data || [];
+        list.replaceChildren();
+
+        if (!children.length) {
+          var empty = document.createElement('p');
+          empty.className = 'rn';
+          empty.textContent = 'עדיין לא נוספו ילדים למשפחה.';
+          list.appendChild(empty);
+        } else {
+          children.forEach(function (child) {
+            var item = document.createElement('p');
+            item.className = 'rn';
+            item.style.cssText = 'padding:7px 10px;margin:5px 0;background:var(--cream,#f7f3ea);border-radius:8px';
+            item.textContent = child.display_name;
+            list.appendChild(item);
+          });
+        }
+
+        message('', false);
+      })
+      .catch(function (error) {
+        if (id !== requestId) return;
+        console.error('Family children loading error:', error);
+        message('לא ניתן לטעון את רשימת הילדים.', true);
+      });
+  }
+
+  function refreshFamily() {
+    var state = window.ShabbatFamily &&
+      window.ShabbatFamily.state();
+
+    if (!state || !state.familyId || !state.userId) {
+      clear();
+      return;
+    }
+
+    familyId = state.familyId;
+    userId = state.userId;
+
+    client.from('family_members')
+      .select('role')
+      .eq('family_id', familyId)
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .maybeSingle()
+      .then(function (result) {
+        if (result.error) throw result.error;
+
+        if (!result.data || (result.data.role !== 'owner' && result.data.role !== 'adult')) {
+          form.hidden = true;
+          message('', false);
+          loadChildren();
+          return;
+        }
+
+        form.hidden = false;
+        loadChildren();
+      })
+      .catch(function (error) {
+        console.error('Family role loading error:', error);
+        form.hidden = true;
+        message('לא ניתן לבדוק הרשאות להוספת ילדים.', true);
+      });
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    var name = input.value.trim();
+    if (!name || !familyId || !client) return;
+
+    var selectedFamily = familyId;
+
+    addButton.disabled = true;
+    message('מוסיף ילד...', false);
+
+    client.rpc('create_family_child_profile', {
+      p_family_id: selectedFamily,
+      p_display_name: name
+    })
+    .then(function (result) {
+      if (result.error) throw result.error;
+
+      if (familyId !== selectedFamily) return;
+
+      input.value = '';
+      message('הילד נוסף למשפחה.', false);
+      loadChildren();
+
+      document.dispatchEvent(new CustomEvent('shabbatfamilychange', {
+        detail: { familyId: selectedFamily }
+      }));
+    })
+    .catch(function (error) {
+      console.error('Family child creation error:', error);
+      message('לא ניתן להוסיף את הילד. בדוק את ההרשאות ונסה שוב.', true);
+    })
+    .finally(function () {
+      addButton.disabled = false;
+    });
+  });
+
+  function attach() {
+    var cloud = window.ShabbatCloud;
+    if (!cloud || !cloud.client) return;
+
+    client = cloud.client;
+    refreshFamily();
+
+    client.auth.onAuthStateChange(function (event, session) {
+      setTimeout(function () {
+        if (!session || !session.user) {
+          clear();
+        } else {
+          refreshFamily();
+        }
+      }, 0);
+    });
+  }
+
+  document.addEventListener('shabbatfamilychange', refreshFamily);
+  document.addEventListener('shabbatcloud', attach);
+
+  attach();
+})();
+</script>
+<script>
+/* ShabbatFamilyChildren: ניהול פרופילי ילדים */
+(function () {
+  'use strict';
+
+  var client = null;
+  var familyId = null;
+  var userId = null;
+  var requestId = 0;
+
+  var form = document.getElementById('familychildform');
+  var input = document.getElementById('familychildname');
+  var addButton = document.getElementById('familychildadd');
+  var list = document.getElementById('familychildrenlist');
+  var msg = document.getElementById('familychildmsg');
+
+  if (!form || !input || !addButton || !list || !msg) return;
+
+  function message(text, error) {
+    msg.textContent = text || '';
+    msg.style.color = error ? '#b3402a' : '';
+  }
+
+  function clear() {
+    requestId++;
+    familyId = null;
+    userId = null;
+    list.replaceChildren();
+    form.hidden = true;
+    message('', false);
+  }
+
+  function loadChildren() {
+    if (!client || !familyId) return;
+
+    var id = ++requestId;
+    var selectedFamily = familyId;
+
+    message('טוען ילדים...', false);
+    list.replaceChildren();
+
+    client.from('family_child_profiles')
+      .select('id,display_name')
+      .eq('family_id', selectedFamily)
+      .eq('is_active', true)
+      .order('created_at', { ascending: true })
+      .then(function (result) {
+        if (id !== requestId || familyId !== selectedFamily) return;
+
+        if (result.error) throw result.error;
+
+        var children = result.data || [];
+        list.replaceChildren();
+
+        if (!children.length) {
+          var empty = document.createElement('p');
+          empty.className = 'rn';
+          empty.textContent = 'עדיין לא נוספו ילדים למשפחה.';
+          list.appendChild(empty);
+        } else {
+          children.forEach(function (child) {
+            var item = document.createElement('p');
+            item.className = 'rn';
+            item.style.cssText = 'padding:7px 10px;margin:5px 0;background:var(--cream,#f7f3ea);border-radius:8px';
+            item.textContent = child.display_name;
+            list.appendChild(item);
+          });
+        }
+
+        message('', false);
+      })
+      .catch(function (error) {
+        if (id !== requestId) return;
+        console.error('Family children loading error:', error);
+        message('לא ניתן לטעון את רשימת הילדים.', true);
+      });
+  }
+
+  function refreshFamily() {
+    var state = window.ShabbatFamily &&
+      window.ShabbatFamily.state();
+
+    if (!state || !state.familyId || !state.userId) {
+      clear();
+      return;
+    }
+
+    familyId = state.familyId;
+    userId = state.userId;
+
+    client.from('family_members')
+      .select('role')
+      .eq('family_id', familyId)
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .maybeSingle()
+      .then(function (result) {
+        if (result.error) throw result.error;
+
+        if (!result.data || (result.data.role !== 'owner' && result.data.role !== 'adult')) {
+          form.hidden = true;
+          message('', false);
+          loadChildren();
+          return;
+        }
+
+        form.hidden = false;
+        loadChildren();
+      })
+      .catch(function (error) {
+        console.error('Family role loading error:', error);
+        form.hidden = true;
+        message('לא ניתן לבדוק הרשאות להוספת ילדים.', true);
+      });
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    var name = input.value.trim();
+    if (!name || !familyId || !client) return;
+
+    var selectedFamily = familyId;
+
+    addButton.disabled = true;
+    message('מוסיף ילד...', false);
+
+    client.rpc('create_family_child_profile', {
+      p_family_id: selectedFamily,
+      p_display_name: name
+    })
+    .then(function (result) {
+      if (result.error) throw result.error;
+
+      if (familyId !== selectedFamily) return;
+
+      input.value = '';
+      message('הילד נוסף למשפחה.', false);
+      loadChildren();
+
+      document.dispatchEvent(new CustomEvent('shabbatfamilychange', {
+        detail: { familyId: selectedFamily }
+      }));
+    })
+    .catch(function (error) {
+      console.error('Family child creation error:', error);
+      message('לא ניתן להוסיף את הילד. בדוק את ההרשאות ונסה שוב.', true);
+    })
+    .finally(function () {
+      addButton.disabled = false;
+    });
+  });
+
+  function attach() {
+    var cloud = window.ShabbatCloud;
+    if (!cloud || !cloud.client) return;
+
+    client = cloud.client;
+    refreshFamily();
+
+    client.auth.onAuthStateChange(function (event, session) {
+      setTimeout(function () {
+        if (!session || !session.user) {
+          clear();
+        } else {
+          refreshFamily();
+        }
+      }, 0);
+    });
+  }
+
+  document.addEventListener('shabbatfamilychange', refreshFamily);
+  document.addEventListener('shabbatcloud', attach);
+
+  attach();
 })();
 </script>
 </body>
