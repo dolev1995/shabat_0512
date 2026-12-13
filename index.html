@@ -514,6 +514,15 @@ header svg.ic{
 </div>
   </div>
   <div class="view" id="v-reminders">
+    <section class="card" id="remcard">
+<h3 style="margin:0 0 4px;font-size:19px;font-weight:800;color:var(--g)">תזכורות לשבת</h3>
+<p class="rn" style="margin-top:0">הזמן מחושב לפני כניסת השבת של הישוב שבחרת.</p>
+<ul class="lst" id="rlist"></ul>
+<div class="add"><input id="rtx" placeholder="מה להזכיר? (למשל פלטה)"><input id="rmn" inputmode="numeric" placeholder="דקות לפני" style="max-width:100px;flex:none"><button id="radd">הוספה</button></div>
+<button class="pbtn" id="rcal" style="margin-top:14px;width:100%">📅 הוסף ליומן הטלפון</button>
+<button class="ghost" id="rnot" style="display:block;width:100%">🔔 התראות כשהאפליקציה פתוחה</button>
+<p class="rn" id="rmsg">התראה אמינה, שמצפצפת גם כשהאפליקציה סגורה, נוצרת דרך היומן של הטלפון. אחרי שינוי עיר או זמנים צריך להוריד שוב. התראות בתוך האפליקציה עובדות רק כשהדף פתוח.</p>
+</section>
   <h2 style="color:var(--g)">תזכורות לשבת</h2>
   <p class="rn">ניהול התזכורות שלך לשבת.</p>
 </div>
@@ -527,15 +536,7 @@ header svg.ic{
 <button class="pbtn" id="ssave" style="margin-top:16px">שמירה</button>
 <button class="ghost" id="srst" style="display:block">איפוס כל הנתונים</button>
 </div>
-<section class="card" id="remcard">
-<h3 style="margin:0 0 4px;font-size:19px;font-weight:800;color:var(--g)">תזכורות לשבת</h3>
-<p class="rn" style="margin-top:0">הזמן מחושב לפני כניסת השבת של הישוב שבחרת.</p>
-<ul class="lst" id="rlist"></ul>
-<div class="add"><input id="rtx" placeholder="מה להזכיר? (למשל פלטה)"><input id="rmn" inputmode="numeric" placeholder="דקות לפני" style="max-width:100px;flex:none"><button id="radd">הוספה</button></div>
-<button class="pbtn" id="rcal" style="margin-top:14px;width:100%">📅 הוסף ליומן הטלפון</button>
-<button class="ghost" id="rnot" style="display:block;width:100%">🔔 התראות כשהאפליקציה פתוחה</button>
-<p class="rn" id="rmsg">התראה אמינה, שמצפצפת גם כשהאפליקציה סגורה, נוצרת דרך היומן של הטלפון. אחרי שינוי עיר או זמנים צריך להוריד שוב. התראות בתוך האפליקציה עובדות רק כשהדף פתוח.</p>
-</section>
+
 <section class="card" id="acct">
 <h3 style="margin:0 0 4px;font-size:19px;font-weight:800;color:var(--g)">חשבון</h3>
 <p id="acctst" style="margin:6px 0 0;font-size:16px;font-weight:700">מצב אורח</p>
