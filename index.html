@@ -153,6 +153,26 @@ nav a.on:after{content:"";position:absolute;bottom:-8px;right:30%;left:30%;heigh
   <p id="familytasksmsg" class="rn" role="status" aria-live="polite">טוען משימות...</p>
   </div>
   <div id="familytaskslist"></div>
+    <form id="familytaskform" style="margin-top:14px">
+  <label for="familytasktitle" style="display:block;font-weight:700;margin-bottom:6px">
+    הוספת משימה משפחתית
+  </label>
+  <input id="familytasktitle" type="text" maxlength="200" required
+    placeholder="לדוגמה: להכין את הסלטים"
+    style="width:100%;padding:11px;border:1px solid var(--line,#ddd);border-radius:8px">
+    <label for="familytaskassignee" style="display:block;font-weight:700;margin:10px 0 6px">
+  אחראי לביצוע
+</label>
+<select id="familytaskassignee"
+  style="width:100%;padding:11px;border:1px solid var(--line,#ddd);border-radius:8px">
+  <option value="">ללא שיוך</option>
+</select>
+  <button id="familytaskadd" type="submit"
+    style="width:100%;margin-top:8px;padding:11px;border:0;border-radius:8px;background:var(--g);color:white;font-weight:700">
+    הוספת משימה
+  </button>
+</form>
+  </div>
 <div class="view" id="v-set"><div class="card">
 <div class="fld" style="margin-top:0"><label>שם הפרשה (מתעדכן אוטומטית, אפשר לשנות)</label><input id="sp"></div>
 <div class="fld"><label>הישוב שלי</label><div style="position:relative"><input id="sct" placeholder="הקלד או בחר שם ישוב..." autocomplete="off"><div id="sug"></div></div></div>
@@ -207,25 +227,7 @@ nav a.on:after{content:"";position:absolute;bottom:-8px;right:30%;left:30%;heigh
   <label for="familyselect" style="display:block;margin-top:14px;font-weight:700">המשפחה הפעילה</label>
 <select id="familyselect" style="width:100%;margin-top:6px;padding:10px;border-radius:8px"></select>
 
-  <form id="familytaskform" style="margin-top:14px">
-  <label for="familytasktitle" style="display:block;font-weight:700;margin-bottom:6px">
-    הוספת משימה משפחתית
-  </label>
-  <input id="familytasktitle" type="text" maxlength="200" required
-    placeholder="לדוגמה: להכין את הסלטים"
-    style="width:100%;padding:11px;border:1px solid var(--line,#ddd);border-radius:8px">
-    <label for="familytaskassignee" style="display:block;font-weight:700;margin:10px 0 6px">
-  אחראי לביצוע
-</label>
-<select id="familytaskassignee"
-  style="width:100%;padding:11px;border:1px solid var(--line,#ddd);border-radius:8px">
-  <option value="">ללא שיוך</option>
-</select>
-  <button id="familytaskadd" type="submit"
-    style="width:100%;margin-top:8px;padding:11px;border:0;border-radius:8px;background:var(--g);color:white;font-weight:700">
-    הוספת משימה
-  </button>
-</form>
+
 </div>
   <form id="familyform" style="margin-top:14px">
     <label for="familyname" style="display:block;margin-bottom:6px;font-weight:700">יצירת משפחה חדשה</label>
