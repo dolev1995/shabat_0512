@@ -415,6 +415,159 @@ header svg.ic{
   font-weight:600;
 }
 
+/* ===== Home screen redesign - Pass 1 ===== */
+
+#v-home {
+  padding-top: 2px;
+}
+
+#homeRemindersBtn {
+  margin: 10px 0 14px !important;
+  padding: 11px 16px !important;
+  border: 1px solid #e8dfca !important;
+  border-radius: 15px !important;
+  background: #fffefa !important;
+  box-shadow: 0 3px 12px rgba(24,63,53,.06) !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+}
+
+#homeRemindersBtn span:first-child {
+  font-size: 21px !important;
+}
+
+#v-home .hero {
+  height: 225px;
+  margin-top: 8px;
+  border-radius: 20px;
+  box-shadow: 0 7px 20px rgba(24,63,53,.16);
+}
+
+#v-home .hero h2 {
+  font-size: 23px;
+}
+
+#v-home .card {
+  border: 1px solid #ece8de;
+  border-radius: 17px;
+  box-shadow: 0 3px 12px rgba(24,63,53,.045);
+}
+
+#v-home .pr {
+  padding: 16px;
+  gap: 15px;
+}
+
+#v-home .ring {
+  width: 66px;
+  height: 66px;
+}
+
+#v-home .ring i {
+  width: 52px;
+  height: 52px;
+  font-size: 15px;
+}
+
+#v-home .pr h3 {
+  font-size: 17px;
+}
+
+#v-home .tk {
+  padding: 17px;
+  overflow: visible;
+}
+
+#v-home .tk h3 {
+  font-size: 19px;
+}
+
+#v-home .tk li {
+  gap: 10px;
+  padding: 12px 0;
+  font-size: 15px;
+}
+
+#v-home .tk li span {
+  padding-left: 0;
+}
+
+#v-home .tk .ck {
+  width: 23px;
+  height: 23px;
+}
+
+#v-home .tk .note {
+  position: static;
+  display: inline-block;
+  width: auto;
+  margin: 12px 0 0;
+  padding: 6px 12px;
+  transform: none;
+  border-radius: 20px;
+  box-shadow: none;
+  background: #f5f0e4;
+  color: #806b43;
+  font-size: 12px;
+}
+
+#v-home .tk .note:before {
+  display: none;
+}
+
+#v-home .sec {
+  margin: 22px 2px 11px;
+  text-align: right;
+  font-size: 16px;
+  color: #29483b;
+}
+
+#v-home .q {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+#v-home .q a {
+  min-height: 88px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid #ece8de;
+  border-radius: 16px;
+  box-shadow: 0 3px 10px rgba(24,63,53,.045);
+  font-size: 13px;
+}
+
+#v-home .q a svg {
+  width: 26px;
+  height: 26px;
+  margin-bottom: 3px;
+}
+
+#v-home .q a.on:after {
+  right: 38%;
+  left: 38%;
+  bottom: 6px;
+}
+
+#v-home .credit {
+  font-size: 11px;
+  line-height: 1.6;
+  margin: 20px 0 8px;
+}
+
+@media(max-width:360px) {
+  #v-home .hero {
+    height: 205px;
+  }
+
+  #v-home .tk {
+    padding: 14px;
+  }
+}
+
 </style>
 </head>
 <body>
