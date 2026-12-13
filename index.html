@@ -1391,6 +1391,87 @@ familySelect.addEventListener('change', function () {
   }));
 });
 
+var inviteForm = document.getElementById('familyinviteform');
+var inviteEmail = document.getElementById('familyinviteemail');
+var inviteButton = document.getElementById('familyinvitecreate');
+var inviteMessage = document.getElementById('familyinvitemsg');
+var inviteList = document.getElementById('familyinvitelist');
+
+if (inviteForm && inviteEmail && inviteButton && inviteMessage && inviteList) {
+  inviteForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    var email = inviteEmail.value.trim().toLowerCase();
+
+    if (!client || !currentUserId || !selectedFamilyId) {
+      inviteMessage.textContent = 'יש לבחור משפחה פעילה לפני יצירת הזמנה.';
+      inviteMessage.style.color = '#b3402a';
+      return;
+    }
+
+    if (!email || inviteButton.disabled) return;
+
+    inviteButton.disabled = true;
+    inviteMessage.textContent = 'יוצר הזמנה...';
+    inviteMessage.style.color = '';
+    inviteList.replaceChildren();
+
+    client.rpc('create_family_invitation', {
+      p_family_id: selectedFamilyId,
+      p_invited_email: email
+    }).then(function (result) {
+      if (result.error || !result.data) {
+        inviteMessage.textContent = 'יצירת ההזמנה נכשלה. בדוק את כתובת המייל והרשאות המשפחה ונסה שוב.';
+        inviteMessage.style.color = '#b3402a';
+        return;
+      }
+
+      var inviteUrl = 'https://dolev1995.github.io/shabat_0512/?invite=' +
+        encodeURIComponent(result.data);
+
+      var link = document.createElement('a');
+      link.href = inviteUrl;
+      link.textContent = 'פתיחת קישור ההזמנה';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.style.display = 'block';
+      link.style.marginTop = '10px';
+
+      var copyButton = document.createElement('button');
+      copyButton.type = 'button';
+      copyButton.className = 'pbtn';
+      copyButton.textContent = 'העתקת קישור';
+      copyButton.style.marginTop = '10px';
+
+      copyButton.addEventListener('click', function () {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) {
+          inviteMessage.textContent = 'לא ניתן להעתיק אוטומטית. אפשר לפתוח את הקישור ולהעתיק אותו.';
+          inviteMessage.style.color = '#b3402a';
+          return;
+        }
+
+        navigator.clipboard.writeText(inviteUrl).then(function () {
+          inviteMessage.textContent = 'הקישור הועתק. אפשר לשלוח אותו לבן המשפחה.';
+          inviteMessage.style.color = '';
+        }).catch(function () {
+          inviteMessage.textContent = 'ההעתקה נכשלה. אפשר לפתוח את הקישור ולהעתיק אותו.';
+          inviteMessage.style.color = '#b3402a';
+        });
+      });
+
+      inviteList.appendChild(link);
+      inviteList.appendChild(copyButton);
+      inviteMessage.textContent = 'ההזמנה נוצרה בהצלחה עבור ' + email + '.';
+      inviteEmail.value = '';
+    }).catch(function () {
+      inviteMessage.textContent = 'אירעה שגיאה ביצירת ההזמנה.';
+      inviteMessage.style.color = '#b3402a';
+    }).finally(function () {
+      inviteButton.disabled = false;
+    });
+  });
+}
+
 window.ShabbatFamily = {
   state: function () {
     return {
