@@ -89,6 +89,167 @@ nav a{flex:1;text-align:center;font-size:12px;color:var(--mut);position:relative
 nav a svg{display:block;margin:0 auto 2px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2}
 nav a.on{color:var(--gold);font-weight:700}
 nav a.on:after{content:"";position:absolute;bottom:-8px;right:30%;left:30%;height:3px;background:var(--gold);border-radius:3px}
+/* ===== Premium Shabbat UI - Design Pass 1 ===== */
+:root{
+  --g:#17483c;
+  --gold:#bd9852;
+  --cream:#f5f2e9;
+  --card:#fff;
+  --tx:#28352f;
+  --mut:#7c8981;
+  --line:#e9e6dc;
+  --soft:#edf3ee;
+  --shadow:0 8px 26px rgba(29,55,43,.07);
+}
+body{
+  background:linear-gradient(180deg,#f8f6f0 0%,#f3f1e9 100%);
+  color:var(--tx);
+  letter-spacing:.05px;
+}
+.w{padding-left:18px;padding-right:18px}
+header{padding:22px 0 10px}
+h1{font-size:29px;letter-spacing:-.5px}
+header p{font-size:14px}
+.view{animation:viewEnter .28s ease both}
+@keyframes viewEnter{
+  from{opacity:0;transform:translateY(7px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.card{
+  border:1px solid rgba(225,221,207,.65);
+  border-radius:22px;
+  box-shadow:var(--shadow);
+  padding:20px;
+  margin-top:18px;
+}
+.hero{
+  border-radius:26px;
+  box-shadow:0 12px 30px rgba(24,63,53,.2);
+}
+.pr h3,.ab h3,.tk h3{letter-spacing:-.25px}
+.ring{box-shadow:0 3px 12px rgba(189,152,82,.12)}
+.bar{height:9px;background:#eeeae0}
+.bar u{background:linear-gradient(90deg,#b58c43,#d5b873)}
+.chips{gap:9px;margin:18px 0 8px}
+.chips button{
+  border-radius:22px;
+  padding:8px 16px;
+  font-weight:600;
+  transition:all .2s ease;
+}
+.chips button.on{
+  background:var(--g);
+  box-shadow:0 4px 12px rgba(23,72,60,.18);
+}
+.add{gap:9px;margin-top:16px}
+.add input,.fld input,.fld select,.sel{
+  min-height:48px;
+  border:1px solid #e4e1d7;
+  border-radius:15px;
+  background:#fff;
+  transition:border-color .2s,box-shadow .2s;
+}
+.add input:focus,.fld input:focus,.fld select:focus,
+#familytasktitle:focus,#familytaskassignee:focus{
+  outline:none;
+  border-color:var(--gold);
+  box-shadow:0 0 0 3px rgba(189,152,82,.14);
+}
+.add button,.pbtn{
+  border-radius:15px;
+  background:linear-gradient(135deg,#1b5546,#17483c);
+  box-shadow:0 4px 12px rgba(23,72,60,.16);
+  transition:transform .18s,box-shadow .18s;
+}
+.add button:active,.pbtn:active{transform:scale(.98)}
+.ghost{
+  border-radius:15px;
+  border-color:#e5e1d6;
+  background:#fff;
+  font-weight:600;
+}
+.lst li,.tk li{
+  padding-top:16px;
+  padding-bottom:16px;
+  border-color:#efede6;
+}
+.ck{
+  width:27px;height:27px;
+  border-color:#d8d8cb;
+}
+#familytasksbox{
+  margin-top:10px!important;
+  padding:0!important;
+  border:0!important;
+}
+#familytasksbox>h3{
+  font-size:22px!important;
+  line-height:1.35;
+  margin:0 0 8px!important;
+  color:var(--g);
+}
+#familytasksbox>p.rn{margin:0 0 14px}
+#familytaskform{
+  margin-top:20px!important;
+  padding:18px;
+  border:1px solid #e4e9df;
+  border-radius:20px;
+  background:linear-gradient(145deg,#f3f7f1,#fff);
+}
+#familytaskform label{
+  color:var(--g);
+  font-size:14px;
+}
+#familytasktitle,#familytaskassignee{
+  box-sizing:border-box;
+  min-height:48px;
+  border:1px solid #e1e5dc!important;
+  border-radius:13px!important;
+  background:#fff;
+  font:inherit;
+}
+#familytaskadd{
+  min-height:48px;
+  border-radius:14px!important;
+  background:var(--g)!important;
+  font:inherit;
+  font-weight:700;
+}
+#familybox{
+  border:0!important;
+  padding-top:0!important;
+}
+#familybox>h3,#familychildrenbox>h3{
+  color:var(--g);
+  font-size:19px!important;
+}
+#remcard h3,#acct h3{letter-spacing:-.2px}
+nav{
+  background:rgba(255,255,255,.96);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border-top:1px solid rgba(230,226,215,.7);
+  box-shadow:0 -5px 24px rgba(32,51,40,.07);
+  padding-top:11px;
+}
+nav a{font-weight:500;transition:color .2s}
+nav a.on{color:var(--g)}
+nav a.on:after{
+  background:var(--gold);
+  height:3px;
+  bottom:-8px;
+  right:34%;left:34%;
+}
+@media(max-width:380px){
+  .w{padding-left:14px;padding-right:14px}
+  .card{padding:16px;border-radius:19px}
+  h1{font-size:26px}
+  nav a{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  .view{animation:none}
+  *,*::before,*::after{transition:none!important}
+}
 </style>
 </head>
 <body>
