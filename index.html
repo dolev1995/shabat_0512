@@ -1201,7 +1201,26 @@ if (homeGo) homeGo.addEventListener('click', signIn);
 /* ShabbatFamily: הצגת משפחות ויצירת משפחה */
 (function () {
   'use strict';
+  // שמירת קוד הזמנה לפני התחברות ל-Google
+  try {
+    var inviteParams = new URLSearchParams(window.location.search);
+    var inviteToken = inviteParams.get('invite');
 
+    if (inviteToken) {
+      localStorage.setItem('shabbat_pending_family_invite_v1', inviteToken);
+
+      inviteParams.delete('invite');
+      var cleanSearch = inviteParams.toString();
+
+      window.history.replaceState(
+        null,
+        '',
+        window.location.pathname +
+        (cleanSearch ? '?' + cleanSearch : '') +
+        window.location.hash
+      );
+    }
+  } catch (e) {}
   var client = null;
   var attached = false;
   var currentUserId = null;
@@ -1310,19 +1329,63 @@ function renderFamilies(rows) {
       });
   }
 
-  function setUser(user) {
-    var nextId = user && user.id ? user.id : null;
+ function setUser(user) {
+  var nextId = user && user.id ? user.id : null;
 
-    if (nextId === currentUserId) return;
+  if (nextId === currentUserId) return;
 
-    clearFamilies();
+  clearFamilies();
 
-    if (!nextId) return;
+  if (!nextId) return;
 
-    currentUserId = nextId;
-    box.hidden = false;
+  currentUserId = nextId;
+  box.hidden = false;
+
+  var pendingToken = null;
+  try {
+    pendingToken = localStorage.getItem('shabbat_pending_family_invite_v1');
+  } catch (e) {}
+
+  if (!pendingToken) {
     loadFamilies();
+    return;
   }
+
+  loadFamilies();
+
+  message('בודק את ההזמנה ומצרף אותך למשפחה...', false);
+
+  client.rpc('accept_family_invitation', {
+    p_token: pendingToken
+  }).then(function (result) {
+    if (currentUserId !== nextId) return;
+
+    if (result.error) {
+      message('לא ניתן לקבל את ההזמנה. יש להתחבר לחשבון Google שאליו היא נשלחה.', true);
+      return;
+    }
+
+    if (!result.data) {
+      try {
+        localStorage.removeItem('shabbat_pending_family_invite_v1');
+      } catch (e) {}
+      message('תוקף ההזמנה פג או שהקישור אינו תקין.', true);
+      return;
+    }
+
+    try {
+      localStorage.setItem('shabbat_active_family_v1_' + nextId, result.data);
+      localStorage.removeItem('shabbat_pending_family_invite_v1');
+    } catch (e) {}
+
+    message('הצטרפת למשפחה בהצלחה.', false);
+    loadFamilies();
+  }).catch(function () {
+    if (currentUserId === nextId) {
+      message('אירעה שגיאה בקבלת ההזמנה. אפשר לנסות שוב.', true);
+    }
+  });
+}
 
   function attach() {
     if (attached) return;
