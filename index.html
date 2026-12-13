@@ -146,7 +146,13 @@ nav a.on:after{content:"";position:absolute;bottom:-8px;right:30%;left:30%;heigh
 <div class="add"><input id="sin" placeholder="מה לקנות?"><button id="sadd">הוספה</button></div>
 <button class="ghost" id="sclr">נקה פריטים שסומנו</button>
 </div>
-
+<div class="view" id="v-family">
+<div id="familytasksbox" style="margin-top:18px;border-top:1px solid var(--line,#ddd);padding-top:14px">
+  <h3 style="margin:0 0 8px;font-size:17px;font-weight:800;color:var(--g)">משימות המשפחה לשבת הקרובה</h3>
+  <p id="familytasksdate" class="rn"></p>
+  <p id="familytasksmsg" class="rn" role="status" aria-live="polite">טוען משימות...</p>
+  </div>
+  <div id="familytaskslist"></div>
 <div class="view" id="v-set"><div class="card">
 <div class="fld" style="margin-top:0"><label>שם הפרשה (מתעדכן אוטומטית, אפשר לשנות)</label><input id="sp"></div>
 <div class="fld"><label>הישוב שלי</label><div style="position:relative"><input id="sct" placeholder="הקלד או בחר שם ישוב..." autocomplete="off"><div id="sug"></div></div></div>
@@ -200,11 +206,7 @@ nav a.on:after{content:"";position:absolute;bottom:-8px;right:30%;left:30%;heigh
 </div>
   <label for="familyselect" style="display:block;margin-top:14px;font-weight:700">המשפחה הפעילה</label>
 <select id="familyselect" style="width:100%;margin-top:6px;padding:10px;border-radius:8px"></select>
-<div id="familytasksbox" style="margin-top:18px;border-top:1px solid var(--line,#ddd);padding-top:14px">
-  <h3 style="margin:0 0 8px;font-size:17px;font-weight:800;color:var(--g)">משימות המשפחה לשבת הקרובה</h3>
-  <p id="familytasksdate" class="rn"></p>
-  <p id="familytasksmsg" class="rn" role="status" aria-live="polite">טוען משימות...</p>
-  <div id="familytaskslist"></div>
+
   <form id="familytaskform" style="margin-top:14px">
   <label for="familytasktitle" style="display:block;font-weight:700;margin-bottom:6px">
     הוספת משימה משפחתית
@@ -247,6 +249,7 @@ nav a.on:after{content:"";position:absolute;bottom:-8px;right:30%;left:30%;heigh
 <nav>
 <a class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10H3z"/></svg>ראשי</a>
 <a><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 12l2 2 4-4"/></svg>הכנות</a>
+<a><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>משפחה</a>
 <a><svg viewBox="0 0 24 24"><path d="M3 4h3l2.5 11h10L21 7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="18" cy="19" r="1.5"/></svg>קניות</a>
 <a><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>הגדרות</a>
 </nav>
@@ -352,7 +355,7 @@ function fmtMs(ms){return new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jerusa
 function candleFor(k,f,mn){var c=CITIES[k];return fmtMs(sunsetMs(k,f)-(mn==null?c[3]:mn)*6e4)}
 try{var b=JSON.parse(localStorage.getItem(ST));if(b){PMAN=b.pm||"";CANDLE=b.c||CANDLE;CITY=b.city||CITY;MN=b.mn==null?null:b.mn}}catch(e){}
 function esc(s){return s.replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-var TITLES={home:"הכנות לשבת",tasks:"ההכנות שלי",shop:"רשימת קניות",set:"הגדרות"},VI=["home","tasks","shop","set"];
+var TITLES={home:"הכנות לשבת",tasks:"ההכנות שלי",family:"הכנות משפחתיות",shop:"רשימת קניות",set:"הגדרות"},VI=["home","tasks","family","shop","set"];
 function go(v,cat){KEEP={};if(cat)filt=cat;VI.forEach(function(x){$("v-"+x).classList.toggle("on",x===v)});document.querySelectorAll("nav a").forEach(function(n,i){n.classList.toggle("on",VI[i]===v)});document.querySelector("h1").textContent=TITLES[v];renderTasks();window.scrollTo(0,0)}
 function row(t,i,k){return '<li data-i="'+i+'"'+(EDIT===i&&t[2]!==undefined?' class="editing"':'')+'><div class="ck'+(t[1]?' d':'')+'">'+(t[1]?'✓':'')+'</div><span class="'+(t[1]?'x':'')+'">'+t[0]+(t[3]===0?' <small style="color:var(--mut)">חד-פעמית</small>':'')+'</span>'+acts(t,i)+'</li>'}
 function renderTasks(){if(EDIT===null&&$("tcat"))$("tcat").value=filt==="all"?"home":filt;
