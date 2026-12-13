@@ -166,6 +166,14 @@ nav a.on:after{content:"";position:absolute;bottom:-8px;right:30%;left:30%;heigh
 <button class="ghost" id="rnot" style="display:block;width:100%">🔔 התראות כשהאפליקציה פתוחה</button>
 <p class="rn" id="rmsg">התראה אמינה, שמצפצפת גם כשהאפליקציה סגורה, נוצרת דרך היומן של הטלפון. אחרי שינוי עיר או זמנים צריך להוריד שוב. התראות בתוך האפליקציה עובדות רק כשהדף פתוח.</p>
 </section>
+<section class="card" id="acct">
+<h3 style="margin:0 0 4px;font-size:19px;font-weight:800;color:var(--g)">חשבון</h3>
+<p id="acctst" style="margin:6px 0 0;font-size:16px;font-weight:700">מצב אורח</p>
+<p class="rn" id="acctnote" style="margin-top:4px">הנתונים נשמרים במכשיר הזה בלבד.</p>
+<p class="rn" id="acctcl" hidden></p>
+<p class="rn" id="acctmsg" role="status" aria-live="polite" hidden style="font-weight:700"></p>
+<button class="pbtn" id="acctgo" type="button" hidden style="margin-top:12px;width:100%">התחבר עם Google</button>
+<button class="ghost" id="acctreset" type="button" hidden style="margin-top:12px;width:100%">נקה וטען מחדש</button></section>
 <section class="card ab">
 <div style="flex:1">
 <h3>אודות האפליקציה</h3><p>הכנות לשבת — לנהל את השבוע ברוגע</p>
@@ -357,7 +365,7 @@ $("rcal").onclick=function(){var o=makeIcs(),m=$("rmsg");if(!o.n){m.textContent=
  try{var bl=new Blob([o.txt],{type:"text/calendar;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download="shabbat-reminders.ics";document.body.appendChild(a);a.click();a.remove();m.textContent=ok}catch(e){m.textContent="לא הצלחתי ליצור קובץ בדפדפן הזה"}};
 $("rnot").onclick=function(){if(!window.Notification){$("rmsg").textContent="הדפדפן לא תומך בהתראות";return}Notification.requestPermission().then(function(p){$("rmsg").textContent=p==="granted"?"ההתראות הופעלו. הן יופיעו רק כשהאפליקציה פתוחה.":"ההתראות לא אושרו בדפדפן"})};
 renderRem();
-$("srst").onclick=function(){if(confirm("למחוק את כל הנתונים?")){try{localStorage.clear()}catch(e){}location.reload()}};
+$("srst").onclick=function(){if(confirm("למחוק את כל הנתונים?")){try{var del=[];for(var n=0;n<localStorage.length;n++){var key=localStorage.key(n);if(key&&key.indexOf("shabbat_")===0)del.push(key)}del.forEach(function(x){localStorage.removeItem(x)})}catch(e){}location.reload()}};
 document.querySelectorAll("nav a").forEach(function(n,i){n.onclick=function(){go(VI[i])}});
 var QG=[["tasks","home"],["tasks","food"],["shop"],["tasks","cloth"]];
 document.querySelectorAll(".q a").forEach(function(n,i){n.style.cursor="pointer";n.onclick=function(){go(QG[i][0],QG[i][1])}});
@@ -366,6 +374,397 @@ setup();weeklyReset();tick();render();renderShop();setInterval(function(){tick()
 </script>
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(e){console.warn('Service worker registration failed',e)})})}
+</script>
+<script>
+/* ===== ShabbatAuth (A3): Google Sign-In, PKCE, ללא התנתקות/סנכרון/localStorage ===== */
+(function () {
+  'use strict';
+  var SLOW_MS = 8000;
+  var POLL_MS = 500, POLL_MAX = 120;
+  var MSG = {
+    slowRet: 'ההתחברות עם Google נמשכת יותר מהרגיל. ממתין להשלמת התהליך…',
+    slowInit: 'בדיקת מצב ההתחברות מתעכבת. אפשר להמשיך להשתמש באפליקציה כאורח.',
+    fail: 'ההתחברות עם Google לא הושלמה. אפשר לנסות שוב.',
+    signinFail: 'לא ניתן להתחיל התחברות כרגע. נסה שוב.',
+    checkFail: 'לא ניתן היה לבדוק את מצב ההתחברות.'
+  };
+
+  /* ---- קריאת פרמטרי החזרה מיד עם הטעינה ---- */
+  var q = new URLSearchParams(location.search);
+  var h = new URLSearchParams(String(location.hash || '').replace(/^#/, ''));
+  var hasError = q.has('error') || q.has('error_description') || h.has('error') || h.has('error_description');
+  var ret = { hasCode: q.has('code') && !hasError, hasError: hasError };
+  var returnHandled = !ret.hasCode;
+
+  /* ---- מצב ---- */
+  var ui = { init: 'pending' };
+  var client = null, attached = false;
+  var session = null;
+  var failKind = ret.hasError ? 'ret' : null;
+  var slowShown = false;
+  var errNote = null;
+  var initDone = false;
+  var signingIn = false;
+  var slowTimer = null;
+  if (ret.hasError) ui.init = 'ready';
+
+  function $(id) { return document.getElementById(id); }
+
+  function settleReturn(result) {
+    returnHandled = true;
+    if (result === 'failure') failKind = 'ret';
+    initDone = true;
+    ui.init = 'ready';
+    clearTimeout(slowTimer);
+    render();
+  }
+
+  function applySession(s) {
+    session = s;
+    returnHandled = true;
+    failKind = null;
+    slowShown = false;
+    errNote = null;
+    signingIn = false;
+    initDone = true;
+    ui.init = 'ready';
+    clearTimeout(slowTimer);
+    render();
+  }
+
+  function onSlow() {
+    if (initDone || session) return;
+    slowShown = true;
+    if (ui.init === 'pending') ui.init = 'degraded';
+    render();
+  }
+
+  function onEvent(ev, s) {
+    if (s && s.user) { applySession(s); return; }
+    if (ev === 'SIGNED_OUT') {
+      if (returnHandled) { session = null; render(); }
+      return;
+    }
+    if (ev === 'INITIAL_SESSION') {
+      if (returnHandled && !slowShown && !initDone) {
+        initDone = true;
+        ui.init = 'ready';
+        render();
+      }
+    }
+  }
+
+  function onGetSession(res) {
+    var s = res && res.data && res.data.session;
+    if (s && s.user) { applySession(s); return; }
+    if (session) { initDone = true; return; }
+    if (!returnHandled) { settleReturn('failure'); return; }
+    initDone = true;
+    slowShown = false;
+    ui.init = 'ready';
+    clearTimeout(slowTimer);
+    if (res && res.error) errNote = 'check';
+    render();
+  }
+
+  function onGetSessionErr() {
+    if (session) return;
+    if (!returnHandled) { settleReturn('failure'); return; }
+    initDone = true;
+    slowShown = false;
+    ui.init = 'ready';
+    errNote = 'check';
+    clearTimeout(slowTimer);
+    render();
+  }
+
+  function attach() {
+    if (attached) return;
+    var c = window.ShabbatCloud && window.ShabbatCloud.client;
+    if (!c || !c.auth) return;
+    attached = true;
+    client = c;
+    try {
+      c.auth.onAuthStateChange(function (ev, s) { onEvent(ev, s); });
+    } catch (e) {
+      onGetSessionErr();
+      return;
+    }
+    try {
+      c.auth.getSession().then(onGetSession, onGetSessionErr);
+    } catch (e) {
+      onGetSessionErr();
+      return;
+    }
+    render();
+  }
+
+  function signIn() {
+    if (!canSign() || signingIn) return;
+    signingIn = true;
+    errNote = null;
+    render();
+    var p;
+    try {
+      p = client.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: location.origin + location.pathname }
+      });
+    } catch (e) {
+      p = Promise.reject(e);
+    }
+    Promise.resolve(p).then(function (r) {
+      if (r && r.error) {
+        signingIn = false;
+        errNote = 'signin';
+        render();
+      }
+    }, function () {
+      signingIn = false;
+      errNote = 'signin';
+      render();
+    });
+  }
+
+  function canSign() {
+    if (!client || session) return false;
+    if (ret.hasCode && !returnHandled) return false;
+    if (signingIn) return false;
+    return ui.init === 'ready' || ui.init === 'degraded';
+  }
+
+  function render() {
+    var st = $('acctst'), note = $('acctnote');
+    var msg = $('acctmsg'), go = $('acctgo'), rs = $('acctreset');
+    if (!st || !msg || !go) return;
+
+    var text = '', color = 'var(--mut)';
+    if (session) {
+      st.textContent = 'מחובר' + (session.user && session.user.email ? ': ' + session.user.email : '');
+      if (note) note.textContent = 'הנתונים עדיין נשמרים במכשיר הזה בלבד.';
+    } else {
+      st.textContent = 'מצב אורח';
+      if (note) note.textContent = 'הנתונים נשמרים במכשיר הזה בלבד.';
+      if (failKind) {
+        text = MSG.fail;
+        color = '#b3402a';
+      } else if (slowShown) {
+        text = (ret.hasCode && !returnHandled) ? MSG.slowRet : MSG.slowInit;
+      } else if (errNote === 'signin') {
+        text = MSG.signinFail;
+        color = '#b3402a';
+      } else if (errNote === 'check') {
+        text = MSG.checkFail;
+      }
+    }
+
+    msg.textContent = text;
+    msg.style.color = color;
+    msg.hidden = !text;
+    go.hidden = !canSign();
+    if (rs) rs.hidden = !(ret.hasCode && !returnHandled && slowShown && !session);
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var go = $('acctgo'), rs = $('acctreset');
+    if (go) go.addEventListener('click', signIn);
+    if (rs) rs.addEventListener('click', function () {
+      location.replace(location.origin + location.pathname);
+    });
+    render();
+  });
+
+  window.addEventListener('shabbatcloud', attach);
+  document.addEventListener('shabbatcloud', attach);
+
+  var polls = 0;
+  var pollT = setInterval(function () {
+    attach();
+    polls++;
+    if (attached || polls >= POLL_MAX) clearInterval(pollT);
+  }, POLL_MS);
+
+  slowTimer = setTimeout(onSlow, SLOW_MS);
+  attach();
+
+  window.ShabbatAuth = {
+    state: function () {
+      return {
+        ui: ui.init,
+        ret: ret,
+        returnHandled: returnHandled,
+        signedIn: !!session,
+        failKind: failKind,
+        slowShown: slowShown,
+        canSign: canSign()
+      };
+    }
+  };
+})();
+</script>
+<script>
+/* ShabbatCloud: בדיקת חיבור ל-Supabase (קריאה בלבד, ללא שינוי התנהגות).
+   בדיקת פיתוח בלבד: ללא SRI. לפני production נדרש SRI מאומת או עותק מקומי מאומת. */
+(function () {
+  'use strict';
+  if (window.ShabbatCloud) return;
+
+  var CONFIG_URL = './supabase-config.js';
+  var SDK_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.9/dist/umd/supabase.js';
+  var SDK_SRI = ''; // ריק = ללא SRI (פיתוח בלבד). חובה למלא sha384-... מאומת לפני production
+  var LOAD_TIMEOUT = 10000;
+  var PING_TIMEOUT = 15000;
+
+  var cloud = window.ShabbatCloud = { status: 'idle', client: null, httpStatus: null, error: null, pingMs: null };
+
+  function log(level, msg) {
+    try { console[level]('[ShabbatCloud] ' + msg); } catch (e) {}
+  }
+  function setStatus(st, level, extra) {
+    cloud.status = st;
+    log(level || 'info', 'status: ' + st + (extra ? ' (' + extra + ')' : ''));
+    try { document.dispatchEvent(new Event('shabbatcloud')); } catch (e) {} // <-- השורה החדשה
+
+  }
+  function fail(st, msg) {
+    var e = new Error(msg || st);
+    e.cloudStatus = st;
+    return e;
+  }
+
+  function loadScript(src, integrity) {
+    return new Promise(function (resolve, reject) {
+      var el = document.createElement('script');
+      var done = false;
+      var timer = setTimeout(function () { finish(new Error('timeout')); }, LOAD_TIMEOUT);
+      function finish(err) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        if (err) {
+          try { if (el.parentNode) el.parentNode.removeChild(el); } catch (e) {}
+          reject(err);
+        } else {
+          resolve();
+        }
+      }
+      el.async = true;
+      el.onload = function () { finish(null); };
+      el.onerror = function () { finish(new Error('load-error')); };
+      if (integrity) { el.integrity = integrity; }
+      el.crossOrigin = 'anonymous';
+      el.src = src;
+      document.head.appendChild(el);
+    });
+  }
+
+  // GET ל-/auth/v1/health בלבד, עם הכותרת apikey בלבד.
+  // timeout מובטח ברמת ה-Promise; AbortController (אם קיים) משמש רק לביטול הבקשה.
+  function ping(url, key) {
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var t0 = Date.now();
+      var ctrl = null;
+      try { if (typeof AbortController === 'function') ctrl = new AbortController(); } catch (e) {}
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        cloud.pingMs = Date.now() - t0;
+        try { if (ctrl) ctrl.abort(); } catch (e) {}
+        reject(fail('unreachable', 'timeout after ' + cloud.pingMs + 'ms, no response'));
+      }, PING_TIMEOUT);
+      function done(fn, val) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        cloud.pingMs = Date.now() - t0;
+        fn(val);
+      }
+      var opts = { method: 'GET', headers: { apikey: key } };
+      if (ctrl) opts.signal = ctrl.signal;
+      log('info', 'ping start: /auth/v1/health');
+      try {
+        fetch(url.replace(/\/+$/, '') + '/auth/v1/health', opts).then(function (res) {
+          try { if (res.body && res.body.cancel) res.body.cancel(); } catch (e) {}
+          log('info', 'ping response: HTTP ' + res.status + ' after ' + (Date.now() - t0) + 'ms');
+          done(resolve, res.status);
+        }, function (err) {
+          done(reject, fail('unreachable', (err && err.name) + ' after ' + (Date.now() - t0) + 'ms'));
+        });
+      } catch (e) {
+        done(reject, fail('unreachable', e && e.message));
+      }
+    });
+  }
+
+  try {
+    if (navigator.onLine === false) { setStatus('offline'); return; }
+
+    setStatus('loading-config');
+    loadScript(CONFIG_URL).then(null, function () {
+      throw fail('config-missing');
+    }).then(function () {
+      var c = window.SUPABASE_CONFIG;
+      if (!c || typeof c.url !== 'string' || typeof c.anonKey !== 'string' || !/^https:\/\//.test(c.url)) {
+        throw fail('config-invalid');
+      }
+      if (c.anonKey.indexOf('sb_publishable_') !== 0) {
+        throw fail('config-invalid', 'key must start with sb_publishable_, refusing to use');
+      }
+      setStatus('loading-sdk');
+      return loadScript(SDK_URL, SDK_SRI).then(null, function () {
+        throw fail('sdk-failed');
+      });
+    }).then(function () {
+      var lib = window.supabase;
+      if (!lib || typeof lib.createClient !== 'function') throw fail('sdk-failed', 'createClient missing');
+      var c = window.SUPABASE_CONFIG;
+      cloud.client = lib.createClient(c.url, c.anonKey, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' }
+      });
+      setStatus('client-created');
+      return ping(c.url, c.anonKey);
+    }).then(function (code) {
+      cloud.httpStatus = code;
+      if (code >= 200 && code < 300) {
+        setStatus('reachable', 'info', 'HTTP ' + code);
+        log('info', 'חיבור הצליח: השרת ענה HTTP ' + code);
+      } else if (code === 401 || code === 403) {
+        setStatus('auth-rejected', 'warn', 'HTTP ' + code);
+      } else if (code >= 500) {
+        setStatus('server-error', 'warn', 'HTTP ' + code);
+      } else {
+        setStatus('unexpected-status', 'warn', 'HTTP ' + code);
+      }
+    }).catch(function (e) {
+      cloud.error = e && e.message;
+      setStatus((e && e.cloudStatus) || 'failed', 'warn', e && e.message);
+    });
+  } catch (e) {
+    cloud.error = e && e.message;
+    setStatus('failed', 'warn', e && e.message);
+  }
+})();
+</script>
+<script>
+/* ShabbatAccount: כרטיס חשבון (תצוגה בלבד: ללא התחברות, התנתקות או סנכרון) */
+(function () {
+  'use strict';
+  var el = document.getElementById('acctcl');
+  if (!el) return;
+  var PENDING = { 'idle': 1, 'loading-config': 1, 'loading-sdk': 1, 'client-created': 1 };
+  var TXT = { 'reachable': 'החיבור לענן זמין.', 'offline': 'אין חיבור לענן כרגע.' };
+  function render() {
+    try {
+      var c = window.ShabbatCloud, st = c && c.status;
+      if (!st || PENDING[st]) { el.hidden = true; return; }
+      el.textContent = TXT[st] || 'החיבור לענן לא זמין כרגע.';
+      el.hidden = false;
+    } catch (e) {}
+  }
+  document.addEventListener('shabbatcloud', render);
+  render();
+})();
 </script>
 </body>
 </html>
