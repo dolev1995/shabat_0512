@@ -835,11 +835,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
   var selectedFamilyId = null;
   var requestId = 0;
   var currentUserId = null;
-var currentRole = null;
-var assigneeNames = {};
-var familyAssignees = [];
-var familyTaskForm = document.getElementById('familytaskform');
-var assigneeSelect = document.getElementById('familytaskassignee');
+
   var box = document.getElementById('familybox');
   var msg = document.getElementById('familymsg');
   var list = document.getElementById('familylist');
@@ -1043,6 +1039,12 @@ window.ShabbatFamily = {
   var attached = false;
   var activeFamilyId = null;
   var requestId = 0;
+  var currentUserId = null;
+var currentRole = null;
+var assigneeNames = {};
+var familyAssignees = [];
+var familyTaskForm = document.getElementById('familytaskform');
+var assigneeSelect = document.getElementById('familytaskassignee');
 
   var box = document.getElementById('familytasksbox');
   var dateEl = document.getElementById('familytasksdate');
