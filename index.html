@@ -215,6 +215,206 @@ nav a.on:after{content:"";position:absolute;bottom:-8px;right:30%;left:30%;heigh
   #familytaskslist>div button{font-size:11px}
 }
 
+/* ===== Family UI - Premium Task Cards ===== */
+
+.family-task-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  padding:16px!important;
+  min-height:76px;
+  border:1px solid #e8e8de!important;
+  border-radius:19px!important;
+  background:#fff!important;
+  box-shadow:0 3px 12px rgba(29,55,43,.045);
+  transition:transform .2s,box-shadow .2s;
+}
+
+.family-task-content{
+  display:flex;
+  flex:1;
+  min-width:0;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:7px;
+}
+
+.family-task-title{
+  color:#263b31;
+  font-size:16px;
+  line-height:1.4;
+  font-weight:750;
+}
+
+.family-task-assignee{
+  display:inline-flex;
+  align-items:center;
+  padding:5px 10px;
+  border-radius:20px;
+  background:#edf4ed;
+  color:#42634d;
+  font-size:12px;
+  font-weight:650;
+}
+
+.family-task-unassigned{
+  background:#f5f3ed;
+  color:#8a8270;
+}
+
+.family-task-action{
+  flex-shrink:0;
+  min-height:38px;
+  padding:8px 12px!important;
+  border:0;
+  border-radius:12px!important;
+  background:#17483c!important;
+  color:#fff;
+  font:inherit;
+  font-size:12px!important;
+  font-weight:700;
+  cursor:pointer;
+}
+
+.family-task-row.is-completed{
+  background:#f8faf7!important;
+}
+
+.family-task-title.is-completed{
+  color:#87938a;
+  text-decoration:line-through;
+}
+
+.family-empty{
+  padding:28px 18px;
+  border:1px dashed #d9dfd4;
+  border-radius:19px;
+  background:#f8faf6;
+  text-align:center;
+}
+
+.family-empty strong{
+  display:block;
+  color:#17483c;
+  font-size:17px;
+}
+
+.family-empty p{
+  margin:8px 0 0;
+  color:#78847b;
+  font-size:13px;
+  line-height:1.6;
+}
+
+@media(max-width:380px){
+  .family-task-row{gap:8px;padding:12px!important}
+  .family-task-action{padding:8px!important;font-size:11px!important}
+  .family-task-title{font-size:15px}
+}
+
+/* ===== Final override - Family task cards ===== */
+
+#familytaskslist>div.family-task-row{
+  padding:17px!important;
+  min-height:78px!important;
+  border:1px solid #e5e9df!important;
+  border-radius:20px!important;
+  background:#fff!important;
+  box-shadow:0 5px 16px rgba(29,55,43,.07)!important;
+}
+
+#familytaskslist>div.family-task-row .family-task-content{
+  display:flex;
+  flex:1;
+  min-width:0;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:7px;
+}
+
+#familytaskslist>div.family-task-row .family-task-title{
+  color:#263b31!important;
+  font-size:16px!important;
+  font-weight:750!important;
+}
+
+#familytaskslist>div.family-task-row .family-task-assignee{
+  display:inline-flex;
+  padding:5px 11px!important;
+  border-radius:20px!important;
+  background:#edf4ed!important;
+  color:#42634d!important;
+  font-size:12px!important;
+}
+
+#familytaskslist>div.family-task-row button.family-task-action{
+  flex-shrink:0;
+  min-height:40px!important;
+  padding:9px 13px!important;
+  border-radius:13px!important;
+  background:#17483c!important;
+  color:white!important;
+  font-size:12px!important;
+}
+
+#familytaskslist>div.family-task-row.is-completed{
+  background:#f7f9f6!important;
+}
+
+@media(max-width:380px){
+  #familytaskslist>div.family-task-row{
+    padding:12px!important;
+  }
+}
+
+/* ===== Shabbat Premium Identity ===== */
+
+body{
+  background:#f5f2e9!important;
+}
+
+header{
+  margin:0 auto 14px;
+  padding:24px 18px 20px!important;
+  background:linear-gradient(135deg,#143d33,#205b4a);
+  border-radius:0 0 26px 26px;
+  box-shadow:0 9px 24px rgba(20,61,51,.20);
+}
+
+header h1{
+  color:#fff!important;
+  font-size:28px;
+  letter-spacing:-.4px;
+}
+
+header p{
+  color:rgba(255,255,255,.82)!important;
+}
+
+header svg.ic{
+  stroke:#d8b66f!important;
+}
+
+#familytasksbox{
+  overflow:hidden;
+}
+
+#familytasksbox>h3{
+  margin:-22px -22px 16px!important;
+  padding:17px 20px!important;
+  color:#fff!important;
+  font-size:20px!important;
+  background:linear-gradient(135deg,#17483c,#286451);
+  border-bottom:3px solid #bd9852;
+}
+
+#familytasksdate{
+  background:#f4eddf!important;
+  color:#80652f!important;
+  font-weight:600;
+}
+
 </style>
 </head>
 <body>
@@ -1197,60 +1397,76 @@ var assigneeSelect = document.getElementById('familytaskassignee');
     showMessage('', false);
   }
 
+
 function renderTasks(tasks) {
   list.replaceChildren();
 
   if (!tasks.length) {
-    var empty = document.createElement('p');
-    empty.className = 'rn';
-    empty.textContent = 'עדיין לא הוגדרו משימות משפחתיות לשבת הזו.';
+    var empty = document.createElement('div');
+    empty.className = 'family-empty';
+
+    var emptyTitle = document.createElement('strong');
+    emptyTitle.textContent = 'השבת מתחילה כאן';
+
+    var emptyText = document.createElement('p');
+    emptyText.textContent = 'עדיין אין משימות משפחתיות. אפשר להוסיף את המשימה הראשונה למטה.';
+
+    empty.appendChild(emptyTitle);
+    empty.appendChild(emptyText);
     list.appendChild(empty);
     return;
   }
 
   tasks.forEach(function (task) {
     var item = document.createElement('div');
-    item.style.cssText =
-      'display:flex;align-items:center;justify-content:space-between;gap:10px;' +
-      'padding:11px 12px;margin:7px 0;background:var(--cream,#f7f3ea);' +
-      'border-radius:10px';
+    item.className = 'family-task-row';
 
-    var title = document.createElement('span');
+    var content = document.createElement('div');
+    content.className = 'family-task-content';
+
+    var title = document.createElement('strong');
+    title.className = 'family-task-title';
     title.textContent = task.title;
-    title.style.fontWeight = '700';
-    title.style.flex = '1';
-    var assigneeKey = task.assigned_to_user_id
-  ? 'user:' + task.assigned_to_user_id
-  : task.assigned_to_child_profile_id
-    ? 'child:' + task.assigned_to_child_profile_id
-    : '';
 
-if (assigneeKey) {
-  var assignee = document.createElement('small');
-  assignee.textContent = 'אחראי: ' + (assigneeNames[assigneeKey] || 'לא ידוע');
-  assignee.style.cssText = 'display:block;color:var(--mut);margin-top:3px';
-  title.appendChild(assignee);
-}
+    var assigneeKey = task.assigned_to_user_id
+      ? 'user:' + task.assigned_to_user_id
+      : task.assigned_to_child_profile_id
+        ? 'child:' + task.assigned_to_child_profile_id
+        : '';
+
+    content.appendChild(title);
+
+    if (assigneeKey) {
+      var assignee = document.createElement('span');
+      assignee.className = 'family-task-assignee';
+      assignee.textContent = 'אחראי: ' + (assigneeNames[assigneeKey] || 'לא ידוע');
+      content.appendChild(assignee);
+    } else {
+      var unassigned = document.createElement('span');
+      unassigned.className = 'family-task-assignee family-task-unassigned';
+      unassigned.textContent = 'טרם שויך אחראי';
+      content.appendChild(unassigned);
+    }
+
     var button = document.createElement('button');
     button.type = 'button';
+    button.className = 'family-task-action';
     button.textContent = task.status === 'completed' ? 'החזר לפתוחה' : 'סמן כהושלמה';
-    button.style.cssText =
-      'padding:7px 10px;border:0;border-radius:7px;' +
-      'background:var(--g);color:white;font-weight:700;cursor:pointer';
-      var canUpdate =
-  currentRole === 'owner' ||
-  currentRole === 'adult' ||
-  task.assigned_to_user_id === currentUserId;
 
-if (!canUpdate) {
-  button.disabled = true;
-  button.style.opacity = '0.45';
-  button.title = 'רק האחראי או מבוגר במשפחה יכולים לעדכן משימה זו';
-}
+    var canUpdate =
+      currentRole === 'owner' ||
+      currentRole === 'adult' ||
+      task.assigned_to_user_id === currentUserId;
+
+    if (!canUpdate) {
+      button.disabled = true;
+      button.style.opacity = '0.45';
+      button.title = 'רק האחראי או מבוגר במשפחה יכולים לעדכן משימה זו';
+    }
 
     if (task.status === 'completed') {
-      title.style.textDecoration = 'line-through';
-      title.style.opacity = '0.65';
+      item.classList.add('is-completed');
+      title.classList.add('is-completed');
     }
 
     button.addEventListener('click', function () {
@@ -1274,7 +1490,7 @@ if (!canUpdate) {
       });
     });
 
-    item.appendChild(title);
+    item.appendChild(content);
     item.appendChild(button);
     list.appendChild(item);
   });
